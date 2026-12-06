@@ -76,7 +76,7 @@ export function OpenStatus({ t, lang, compact = false }: { t: T; lang: Lang; com
   const part = (label: [string, string], row: typeof men, st: { isOpen: boolean }) => `${t(label[0], label[1])} ${st.isOpen ? t('until', 'حتى') + ' ' + formatClock(row.close, lang) : t('opens', 'يفتح') + ' ' + formatClock(row.open, lang)}`;
   return (
     <span className={`hx-open ${any ? 'is-open' : 'is-closed'}`}>
-      <i aria-hidden />{any ? t('OPEN NOW', 'مفتوح الآن') : t('CLOSED NOW', 'مغلق الآن')}
+      <i aria-hidden />{any ? t('OPEN NOW', 'متاح الآن') : t('CLOSED NOW', 'مغلق الآن')}
       {!compact && <span className="hx-open-detail"> · {part(['Men', 'الرجال'], men, m)} · {part(['Ladies', 'السيدات'], women, w)}</span>}
     </span>
   );

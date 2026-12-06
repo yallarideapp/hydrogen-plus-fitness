@@ -46,7 +46,7 @@ export default function ContactPage() {
               <li key={h.id}>
                 <div><b>{t(h.en, h.ar)}</b><small>{t('Published', 'منشور')} {fmt(h.published)} · <a href={h.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></small></div>
                 <span className="fp-time" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{formatClock(h.open, lang)} – {formatClock(h.close, lang)}</span>
-                {st && <span className={`fp-state ${st.isOpen ? 'is-open' : ''}`}>{st.isOpen ? t('Open now', 'مفتوح الآن') : t('Closed', 'مغلق')}</span>}
+                {st && <span className={`fp-state ${st.isOpen ? 'is-open' : ''}`}>{st.isOpen ? t('Open now', 'متاح الآن') : t('Closed', 'مغلق')}</span>}
               </li>
             );
           })}

@@ -23,7 +23,7 @@ function StatusRow({ row, icon, label }: { row?: HoursRow; icon: React.ReactNode
     <li className={`hx-today-row${st?.isOpen ? ' is-open' : ''}`}>
       <span className="hx-today-ic">{icon}</span>
       <div><b>{label}</b><small dir={lang === 'ar' ? 'rtl' : 'ltr'}>{formatClock(row.open, lang)} – {formatClock(row.close, lang)}</small></div>
-      {st && <em>{st.isOpen ? `${t('Open', 'مفتوح')} · ${t('until', 'حتى')} ${formatClock(row.close, lang)}` : `${t('Closed', 'مغلق')} · ${t('opens', 'يفتح')} ${formatClock(row.open, lang)}`}</em>}
+      {st && <em>{st.isOpen ? `${t('Open', 'متاح')} · ${t('until', 'حتى')} ${formatClock(row.close, lang)}` : `${t('Closed', 'مغلق')} · ${t('opens', 'يفتح')} ${formatClock(row.open, lang)}`}</em>}
     </li>
   );
 }
