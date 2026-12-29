@@ -255,7 +255,7 @@
     ]
   },
   "components/admin/AdminPanel.tsx": {
-    "file": "_next/static/chunks/AdminPanel-BZbBTHeE.js",
+    "file": "_next/static/chunks/AdminPanel-6DTe8HxW.js",
     "name": "AdminPanel",
     "src": "components/admin/AdminPanel.tsx",
     "isDynamicEntry": true,
@@ -473,7 +473,7 @@
     ]
   },
   "components/gym/HomeExperience.tsx": {
-    "file": "_next/static/chunks/HomeExperience-DUpHLjTg.js",
+    "file": "_next/static/chunks/HomeExperience-CEO2Wjde.js",
     "name": "HomeExperience",
     "src": "components/gym/HomeExperience.tsx",
     "isDynamicEntry": true,
@@ -496,7 +496,7 @@
     ]
   },
   "components/gym/MemberExperience.tsx": {
-    "file": "_next/static/chunks/MemberExperience-DstUBqMU.js",
+    "file": "_next/static/chunks/MemberExperience-nKCBg4hB.js",
     "name": "MemberExperience",
     "src": "components/gym/MemberExperience.tsx",
     "isDynamicEntry": true,
@@ -528,7 +528,7 @@
     ]
   },
   "components/gym/MembershipAdvisor.tsx": {
-    "file": "_next/static/chunks/MembershipAdvisor-CRhXP3ke.js",
+    "file": "_next/static/chunks/MembershipAdvisor-vVLoacXK.js",
     "name": "MembershipAdvisor",
     "src": "components/gym/MembershipAdvisor.tsx",
     "isDynamicEntry": true,
@@ -561,7 +561,7 @@
     ]
   },
   "components/gym/Plans.tsx": {
-    "file": "_next/static/chunks/Plans-CbOUeI8g.js",
+    "file": "_next/static/chunks/Plans-B7-TwCjZ.js",
     "name": "Plans",
     "src": "components/gym/Plans.tsx",
     "isDynamicEntry": true,
@@ -580,7 +580,7 @@
       "_framework-D_rUT4EX.js"
     ],
     "css": [
-      "_next/static/css/Plans.DYnxR3sH.css"
+      "_next/static/css/Plans.CV9K2B7f.css"
     ]
   },
   "components/gym/ServicePage.tsx": {
@@ -695,7 +695,7 @@
     "isDynamicEntry": true
   },
   "node_modules/vinext/dist/shims/internal/app-route-prefetch-policy.js": {
-    "file": "_next/static/chunks/app-route-prefetch-policy-D0zMa4vH.js",
+    "file": "_next/static/chunks/app-route-prefetch-policy-BRvWD5SZ.js",
     "name": "app-route-prefetch-policy",
     "src": "node_modules/vinext/dist/shims/internal/app-route-prefetch-policy.js",
     "isDynamicEntry": true,
@@ -704,7 +704,7 @@
     ]
   },
   "node_modules/vinext/dist/shims/layout-segment-context.js": {
-    "file": "_next/static/chunks/layout-segment-context-E_zII7RZ.js",
+    "file": "_next/static/chunks/layout-segment-context-DdEXIX3K.js",
     "name": "layout-segment-context",
     "src": "node_modules/vinext/dist/shims/layout-segment-context.js",
     "isDynamicEntry": true,
@@ -725,7 +725,7 @@
     ]
   },
   "virtual:vinext-app-browser-entry": {
-    "file": "_next/static/chunks/index-BW4ZRwJk.js",
+    "file": "_next/static/chunks/index-DrzpzzUy.js",
     "name": "index",
     "src": "virtual:vinext-app-browser-entry",
     "isEntry": true,
