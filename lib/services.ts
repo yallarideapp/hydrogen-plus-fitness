@@ -1,13 +1,15 @@
 // One entry per service page. Every fact below comes from a dated post on the club's
-// official Instagram (collected 8 November 2026) — prices and hours are shown with their
+// official Instagram (collected 8 November 2026, brought up to date 29 December 2026) — prices and hours are shown with their
 // publication date and marked "past" when they belonged to an earlier offer or season.
 // Post lists for each page live in service-posts.json.
+
+import { schedulePublished, scheduleSource } from './schedule';
 
 export type Bi = [string, string];
 export type ServiceFact = { label: Bi; value: Bi; date: string; source: string; past?: boolean };
 export type ServiceFaq = { q: Bi; a: Bi };
 export type TimelineTag = 'offer' | 'hours' | 'news' | 'event' | 'closure' | 'opening';
-export type TimelineItem = { date: string; tag: TimelineTag; title: Bi; text?: Bi; source: string; image?: string };
+export type TimelineItem = { date: string; tag: TimelineTag; title: Bi; text?: Bi; source: string; image?: string; until?: string }; // until: last day of an offer (Irbid)
 export type ServiceIcon = 'dumbbell' | 'sparkles' | 'users' | 'flower' | 'swords' | 'waves' | 'swim' | 'baby' | 'user' | 'salad' | 'moon' | 'calendar' | 'tag';
 export type MenuItem = { name: Bi; desc?: Bi; prices: { label?: Bi; jd: string }[] };
 export type MenuSection = { title: Bi; items: MenuItem[] };
@@ -32,9 +34,9 @@ export type Service = {
 const p = (code: string) => `https://www.instagram.com/p/${code}/`;
 const hero = (slug: string, width: number, height: number, alt: Bi) => ({ src: `/images/display/svc-${slug}.webp`, width, height, alt });
 
-const timetableCoaches: Service['coaches'] = ['Farah|فرح', 'Sara|سارة', 'Katie|كاتي', 'Lesya|ليسيا', 'Abeer|عبير', 'Marwa|مروى', 'Svitlana|سفيتلانا'].map((n) => {
+const timetableCoaches: Service['coaches'] = ['Farah|فرح', 'Sara|سارة', 'Katie|كاتي', 'Abeer|عبير', 'Marwa|مروى', 'Svitlana|سفيتلانا'].map((n) => {
   const [en, ar] = n.split('|');
-  return { name: [en, ar], role: ['Group classes (women’s timetable)', 'الحصص الجماعية (جدول السيدات)'], source: p('DfZrJukouow') };
+  return { name: [en, ar], role: ['Group classes (women’s timetable)', 'الحصص الجماعية (جدول السيدات)'], source: scheduleSource };
 });
 
 export const services: Service[] = [
@@ -52,10 +54,8 @@ export const services: Service[] = [
       ['Functional turf track', 'مسار عشبي للتمارين الوظيفية'], ['Separate men’s and ladies’ hours', 'دوام منفصل للرجال والسيدات'], ['Trainers on the floor', 'مدربون في الصالة'],
     ],
     facts: [
-      { label: ['Men’s hours', 'دوام الرجال'], value: ['6:00 AM – 12:00 midnight', '6 صباحاً – 12 منتصف الليل'], date: '2026-11-08', source: 'https://www.instagram.com/hydrogenplusfitness/' },
-      { label: ['Ladies’ hours', 'دوام السيدات'], value: ['8:00 AM – 11:00 PM (from 1 Aug 2026)', '8 صباحاً – 11 مساءً (ابتداءً من 1/8/2026)'], date: '2026-07-29', source: p('DbYWJMxFVaA') },
-      { label: ['Ramadan 2026 hours — men', 'دوام رمضان 2026 — الرجال'], value: ['12:00–6:00 PM and 8:30 PM–2:00 AM', '12:00–6:00 م و8:30 م–2:00 ص'], date: '2026-02-19', source: p('DU8KYELCcnM'), past: true },
-      { label: ['Ramadan 2026 hours — ladies', 'دوام رمضان 2026 — السيدات'], value: ['12:00–5:30 PM and 8:30 PM–1:00 AM', '12:00–5:30 م و8:30 م–1:00 ص'], date: '2026-02-19', source: p('DU8KYELCcnM'), past: true },
+      { label: ['Men’s hours', 'دوام الرجال'], value: ['6:00 AM – 12:00 midnight', '6 صباحاً – 12 منتصف الليل'], date: '2026-12-29', source: 'https://www.instagram.com/hydrogenplusfitness/' },
+      { label: ['Ladies’ hours', 'دوام السيدات'], value: ['8:00 AM – 11:00 PM', '8 صباحاً – 11 مساءً'], date: '2026-12-29', source: 'https://www.instagram.com/hydrogenplusfitness/' },
     ],
     faqs: [
       { q: ['Can I see the gym before joining?', 'هل يمكنني رؤية الجيم قبل الاشتراك؟'], a: ['Yes. No booking needed — come any time during opening hours and the team will show you around.', 'نعم. لا حاجة إلى حجز مسبق — يمكنك الحضور في أي وقت خلال ساعات العمل، وسيرافقك الفريق في جولة داخل الجيم.'] },
@@ -78,10 +78,8 @@ export const services: Service[] = [
       ['Ladies’ pool hours', 'أوقات مسبح للسيدات'], ['Women-only swimming course', 'دورة سباحة للسيدات'], ['Ladies’ martial arts', 'فنون قتالية للسيدات'],
     ],
     facts: [
-      { label: ['Ladies’ gym hours', 'دوام جيم السيدات'], value: ['Daily 8:00 AM – 11:00 PM', 'يومياً 8:00 ص – 11:00 م'], date: '2026-07-29', source: p('DbYWJMxFVaA') },
-      { label: ['Ladies’ pool hours', 'أوقات مسبح السيدات'], value: ['Daily 9:00 AM – 5:00 PM (summer season)', 'يومياً 9:00 ص – 5:00 م (الموسم الصيفي)'], date: '2026-08-06', source: p('Dbsnf4Qjt78'), past: true },
-      { label: ['Women’s swimming course', 'دورة السباحة للسيدات'], value: ['Sun, Tue, Thu · 10–11 AM or 5–6 PM (with North Sharks Academy, from 5 Jul 2026)', 'الأحد والثلاثاء والخميس · 10–11 ص أو 5–6 م (مع North Sharks، من 5/7/2026)'], date: '2026-06-27', source: p('DaGORnjI7ko'), past: true },
-      { label: ['Mother’s Day offer', 'عرض عيد الأم'], value: ['3 months for 100 JD', '3 أشهر بـ 100 دينار'], date: '2025-03-19', source: p('DHYi_5Doztv'), past: true },
+      { label: ['Ladies’ gym hours', 'دوام جيم السيدات'], value: ['Daily 8:00 AM – 11:00 PM', 'يومياً 8:00 ص – 11:00 م'], date: '2026-12-29', source: 'https://www.instagram.com/hydrogenplusfitness/' },
+      { label: ['Class timetable', 'جدول الحصص'], value: ['35 classes a week, Saturday to Thursday', '35 حصة أسبوعياً، من السبت إلى الخميس'], date: schedulePublished, source: scheduleSource },
     ],
     faqs: [
       { q: ['Are the classes on the timetable for women?', 'هل الحصص في الجدول مخصصة للسيدات؟'], a: ['Yes — the weekly timetable the club publishes is the women’s class schedule.', 'نعم، الجدول الأسبوعي الذي ينشره النادي هو جدول حصص السيدات.'] },
@@ -92,7 +90,7 @@ export const services: Service[] = [
     related: ['group-classes', 'pilates', 'pool-spa'],
     // The timetable and coaches live on the Group classes page; this page is about the ladies' club itself.
     links: [{ label: ['Women’s class timetable & coaches', 'جدول حصص السيدات والمدربات'], href: '/services/group-classes' }],
-    featured: ['DI1jIyKIbUa', 'DfZrJukouow', 'DTu30XxFehD', 'DfH7vdhuRhA', 'DbDntDTFYk4', 'DavPdFvAppE'],
+    featured: ['DhaK8IOBoQp', 'DhV4rLohoVC', 'DI1jIyKIbUa', 'DTu30XxFehD', 'DfH7vdhuRhA'],
   },
   {
     slug: 'group-classes', path: '/services/group-classes', icon: 'users',
@@ -106,8 +104,8 @@ export const services: Service[] = [
       ['Tabata HIIT', 'تاباتا HIIT'], ['Aqua aerobics', 'أكوا إيروبيك'], ['Outdoor poolside classes', 'حصص خارجية بجانب المسبح'],
     ],
     facts: [
-      { label: ['Current timetable', 'الجدول الحالي'], value: ['35 classes a week, Saturday to Thursday', '35 حصة أسبوعياً، من السبت إلى الخميس'], date: '2026-11-06', source: p('DfZrJukouow') },
-      { label: ['Aqua aerobics with Coach Marwa', 'أكوا إيروبيك مع كوتش مروى'], value: ['Members only · bring swimwear · limited places, book ahead', 'للمشتركين فقط · يرجى إحضار ملابس السباحة · الأعداد محدودة والحجز مسبق'], date: '2026-11-04', source: p('DNQsXJkozGu') },
+      { label: ['Current timetable', 'الجدول الحالي'], value: ['35 classes a week, Saturday to Thursday', '35 حصة أسبوعياً، من السبت إلى الخميس'], date: schedulePublished, source: scheduleSource },
+      { label: ['Aqua aerobics with Coach Marwa', 'أكوا إيروبيك مع كوتش مروى'], value: ['Members only · bring swimwear · limited places, book ahead', 'للمشتركين فقط · يرجى إحضار ملابس السباحة · الأعداد محدودة والحجز مسبق'], date: '2025-08-12', source: p('DNQsXJkozGu'), past: true },
       { label: ['Outdoor poolside classes', 'الحصص الخارجية بجانب المسبح'], value: ['Kickboxing, yoga, belly dance and Zumba for female members', 'كيك بوكسينج ويوغا ورقص شرقي وزومبا لمشتركات النادي'], date: '2025-09-19', source: p('DOyYxsLjwfi'), past: true },
       { label: ['Boxing & MMA classes', 'حصص البوكسينج وMMA'], value: ['For men and young girls · see Boxing & martial arts', 'للشباب والبنات الصغار · التفاصيل في صفحة البوكسينج والفنون القتالية'], date: '2026-10-20', source: 'https://www.instagram.com/reel/DetwIuuILDo/' },
       { label: ['CrossFit courses', 'دورات كروس فيت'], value: ['For men and women', 'للرجال والسيدات'], date: '2026-01-26', source: p('DT-jAGZCK3C'), past: true },
@@ -121,7 +119,7 @@ export const services: Service[] = [
     schedule: 'all',
     coaches: timetableCoaches,
     links: [{ label: ['Open the full timetable', 'افتحي الجدول الكامل'], href: '/classes' }],
-    featured: ['DfZrJukouow', 'DfHr0A9FaY9', 'DaxHj9ElTP0', 'DNQsXJkozGu', 'DFpq1gnsmk6', 'DOnz7xbjHTO', 'DORe7MyDC8Y'],
+    featured: ['DhV4rLohoVC', 'DaxHj9ElTP0', 'DFpq1gnsmk6'],
   },
   {
     slug: 'pilates', path: '/services/pilates', icon: 'flower',
@@ -146,7 +144,7 @@ export const services: Service[] = [
     cta: { kind: 'class', interest: 'Reformer Pilates trial', label: ['Request a Pilates trial', 'اطلبي حصة بيلاتس تجريبية'] },
     related: ['ladies', 'group-classes', 'personal-training'],
     coaches: [{ name: ['Marwa', 'مروى'], role: ['Shares the club’s Pilates and prenatal sessions', 'تشارك حصص البيلاتس وبيلاتس الحوامل في النادي'], source: 'https://www.instagram.com/stories/highlights/17947685139012669/' }],
-    featured: ['DOFDqSvAIq4', 'DNbCr-etD9t', 'DXbm2lNCCy-', 'DX_miOVos9c'],
+    featured: ['DOFDqSvAIq4', 'DXbm2lNCCy-', 'DX_miOVos9c'],
   },
   {
     slug: 'martial-arts', path: '/services/martial-arts', icon: 'swords',
@@ -159,7 +157,6 @@ export const services: Service[] = [
       ['Boxing', 'بوكسينج'], ['MMA', 'MMA'], ['Muay Thai', 'مواي تاي'], ['Jiu-Jitsu', 'جوجيتسو'], ['Kickboxing', 'كيك بوكسينج'], ['Courses for kids & women', 'دورات للأطفال والسيدات'],
     ],
     facts: [
-      { label: ['Martial-arts course', 'دورة الفنون القتالية'], value: ['40 JD per course · 1 month, 3 sessions a week (offer to 8 Jan 2026)', '40 دينار للدورة · شهر واحد، 3 حصص أسبوعياً (عرض حتى 8/1/2026)'], date: '2025-12-30', source: p('DS4e25ijJzS'), past: true },
       { label: ['Black-belt exams', 'فحوصات الأحزمة السوداء'], value: ['Hosted with the Jordanian Kickboxing Federation', 'بإشراف الاتحاد الأردني للكيك بوكسينغ'], date: '2026-08-09', source: p('Db0nRd9N9Hx') },
       { label: ['Ladies’ courses', 'دورات السيدات'], value: ['Jiu-Jitsu, MMA, Muay Thai & boxing', 'جوجيتسو، MMA، مواي تاي وبوكسينج'], date: '2025-09-30', source: p('DPOwmObDD_m'), past: true },
     ],
@@ -185,17 +182,12 @@ export const services: Service[] = [
       ['Private lessons', 'تدريب شخصي'], ['Heated pool', 'مسبح مدفأ'], ['Therapy swimming', 'دورات علاجية'],
     ],
     facts: [
-      { label: ['Latest published hours', 'آخر أوقات منشورة'], value: ['Daily 9:00 AM – 5:00 PM', 'يومياً 9:00 ص – 5:00 م'], date: '2026-10-01', source: p('Dd9Y8eiCPkF') },
+      { label: ['End of the 2026 season', 'نهاية موسم 2026'], value: ['Daily 9:00 AM – 5:00 PM', 'يومياً 9:00 ص – 5:00 م'], date: '2026-10-01', source: p('Dd9Y8eiCPkF'), past: true },
       { label: ['Summer 2026', 'صيف 2026'], value: ['Daily 9:30 AM – 6:00 PM', 'يومياً 9:30 ص – 6:00 م'], date: '2026-07-04', source: p('DaX5eillXhA'), past: true },
-      { label: ['Men’s pool day entry', 'دخول المسبح للرجال'], value: ['All week from 4 Jul 2026 · 5 JD members · 10 JD non-members', 'طوال الأسبوع من 4/7/2026 · 5 دنانير للمشتركين · 10 دنانير لغير المشتركين'], date: '2026-07-03', source: p('DaVOb2yDzqM'), past: true },
-      { label: ['Ladies’ pool hours', 'أوقات السيدات'], value: ['Daily 9:00 AM – 5:00 PM', 'يومياً 9:00 ص – 5:00 م'], date: '2026-08-06', source: p('Dbsnf4Qjt78'), past: true },
-      { label: ['2025 season', 'موسم 2025'], value: ['Ladies Sun/Tue/Thu · men Sat/Mon/Wed · 10 AM – 7 PM', 'السيدات الأحد/الثلاثاء/الخميس · الرجال السبت/الاثنين/الأربعاء · 10 ص – 7 م'], date: '2025-06-11', source: p('DKw0rtJK2U6'), past: true },
+      { label: ['Pool day entry', 'الدخول اليومي للمسبح'], value: ['5 JD members · 10 JD non-members', '5 دنانير للمشتركين · 10 دنانير لغير المشتركين'], date: '2026-07-03', source: p('DaVOb2yDzqM'), past: true },
       { label: ['Group course', 'الدورة الجماعية'], value: ['6–8 swimmers · 10 sessions · 70 JD', '6–8 أشخاص · 10 حصص · 70 دينار'], date: '2026-07-02', source: p('DaS1nLzleHn'), past: true },
       { label: ['Private swimming', 'التدريب الشخصي'], value: ['10 sessions · 180 JD', '10 حصص · 180 دينار'], date: '2026-07-02', source: p('DaS1nLzleHn'), past: true },
       { label: ['Therapy swimming', 'دورات الثيرابي العلاجية'], value: ['12 sessions · 200 JD', '12 حصة · 200 دينار'], date: '2025-06-12', source: p('DKzcyOdREim'), past: true },
-      { label: ['Kids (North Sharks, 2026)', 'الأطفال (North Sharks 2026)'], value: ['Sat, Mon, Wed · 9–10 AM, 10–11 AM, 5–6 PM · from 4 Jul 2026', 'السبت والاثنين والأربعاء · 9–10 ص، 10–11 ص، 5–6 م · من 4/7/2026'], date: '2026-06-27', source: p('DaGORnjI7ko'), past: true },
-      { label: ['Kids summer course', 'دورة الأطفال الصيفية'], value: ['Ages 6+ · Sat, Mon, Wed · 11 AM–12 PM or 6–7 PM · from 13 Jul 2026', 'من 6 سنوات · السبت والاثنين والأربعاء · 11–12 ظهراً أو 6–7 مساءً · من 13/7/2026'], date: '2026-07-09', source: p('Dakp3CGFT9i'), past: true },
-      { label: ['Women’s course', 'دورة السيدات'], value: ['Female coaches · Sun, Tue, Thu', 'بإشراف مدربات · الأحد والثلاثاء والخميس'], date: '2026-07-13', source: p('DavPdFvAppE'), past: true },
     ],
     faqs: [
       { q: ['Is the pool open all year?', 'هل المسبح مفتوح طوال السنة؟'], a: ['It is an outdoor pool that has opened each summer (late May 2025, June 2026). Ask the team whether it is open on the day you plan to visit.', 'المسبح خارجي ويفتح في كل صيف (أواخر مايو 2025 ويونيو 2026). اسأل الفريق إن كان مفتوحاً في اليوم الذي تنوي زيارته.'] },
@@ -205,7 +197,7 @@ export const services: Service[] = [
     ],
     cta: { kind: 'contact', interest: 'Pool & spa', label: ['Ask about the pool', 'استفسر عن المسبح'] },
     related: ['kids', 'lounge', 'ladies'],
-    featured: ['DM2gP2wRIst', 'Dd9Y8eiCPkF', 'DaX5eillXhA', 'DKwyLKUC-n_', 'DLPNhjNpUG_', 'DNIxQACRFpb', 'DGSgZ_CMs_m', 'DaGORnjI7ko', 'DMpxOiwCCbH', 'DLLJ7SSi94C'],
+    featured: ['DM2gP2wRIst', 'DaX5eillXhA', 'DKwyLKUC-n_', 'DLPNhjNpUG_', 'DNIxQACRFpb', 'DGSgZ_CMs_m', 'DMpxOiwCCbH', 'DLLJ7SSi94C'],
   },
   {
     slug: 'swimming-academy', path: '/services/swimming-academy', icon: 'swim',
@@ -221,9 +213,6 @@ export const services: Service[] = [
       { label: ['Group course', 'الدورة الجماعية'], value: ['6–8 swimmers · 10 sessions · 70 JD', '6–8 أشخاص · 10 حصص · 70 دينار'], date: '2026-07-02', source: p('DaS1nLzleHn'), past: true },
       { label: ['Private swimming', 'التدريب الشخصي'], value: ['10 sessions · 180 JD', '10 حصص · 180 دينار'], date: '2026-07-02', source: p('DaS1nLzleHn'), past: true },
       { label: ['Therapy swimming', 'دورات الثيرابي العلاجية'], value: ['12 sessions · 200 JD', '12 حصة · 200 دينار'], date: '2025-06-12', source: p('DKzcyOdREim'), past: true },
-      { label: ['Kids (North Sharks, 2026)', 'الأطفال (North Sharks 2026)'], value: ['Sat, Mon, Wed · 9–10 AM, 10–11 AM, 5–6 PM · from 4 Jul 2026', 'السبت والاثنين والأربعاء · 9–10 ص، 10–11 ص، 5–6 م · من 4/7/2026'], date: '2026-06-27', source: p('DaGORnjI7ko'), past: true },
-      { label: ['Kids summer course', 'دورة الأطفال الصيفية'], value: ['Ages 6+ · Sat, Mon, Wed · 11 AM–12 PM or 6–7 PM · from 13 Jul 2026', 'من 6 سنوات · السبت والاثنين والأربعاء · 11–12 ظهراً أو 6–7 مساءً · من 13/7/2026'], date: '2026-07-09', source: p('Dakp3CGFT9i'), past: true },
-      { label: ['Women’s course', 'دورة السيدات'], value: ['Female coaches · Sun, Tue, Thu', 'بإشراف مدربات · الأحد والثلاثاء والخميس'], date: '2026-07-13', source: p('DavPdFvAppE'), past: true },
     ],
     faqs: [
       { q: ['What age can my child start?', 'من أي عمر يمكن لطفلي البدء؟'], a: ['The published kids’ courses are for ages 6 and up.', 'دورات الأطفال المنشورة للأعمار من 6 سنوات فما فوق.'] },
@@ -231,7 +220,7 @@ export const services: Service[] = [
     ],
     cta: { kind: 'class', interest: 'Swimming course', label: ['Register interest', 'سجّل اهتمامك'] },
     related: ['kids', 'lounge', 'ladies'],
-    featured: ['DaGORnjI7ko', 'DMpxOiwCCbH', 'DLLJ7SSi94C', 'DbQ_6asK8i3', 'DaF7gI0IYaY', 'DKzcyOdREim', 'DaS1nLzleHn'],
+    featured: ['DMpxOiwCCbH', 'DLLJ7SSi94C', 'DbQ_6asK8i3', 'DaF7gI0IYaY'],
   },
   {
     slug: 'kids', path: '/services/kids', icon: 'baby',
@@ -245,8 +234,6 @@ export const services: Service[] = [
       ['Holiday courses', 'دورات العطل'], ['School & kindergarten visits', 'زيارات المدارس والروضات'], ['Professional coaches', 'مدربون محترفون'],
     ],
     facts: [
-      { label: ['Kids’ swimming', 'سباحة الأطفال'], value: ['Ages 6+ · Sat, Mon, Wed', 'من 6 سنوات · السبت والاثنين والأربعاء'], date: '2026-08-03', source: p('DblA1BqDiVW'), past: true },
-      { label: ['Holiday martial-arts courses', 'دورات الفنون القتالية في العطلة'], value: ['Boxing, MMA, Muay Thai, Jiu-Jitsu', 'بوكسينج، MMA، مواي تاي، جوجيتسو'], date: '2025-12-30', source: p('DS4e25ijJzS'), past: true },
       { label: ['Kindergarten boxing day', 'يوم بوكسينج لأطفال الروضة'], value: ['With national boxer Coach Mohammad Al-Talawi', 'مع الملاكم الوطني الكوتش محمد التلاوي'], date: '2026-09-25', source: p('Ddt1NIhsgq4') },
     ],
     faqs: [
@@ -255,7 +242,7 @@ export const services: Service[] = [
     ],
     cta: { kind: 'class', interest: 'Kids programme', label: ['Ask about kids’ courses', 'استفسر عن دورات الأطفال'] },
     related: ['pool-spa', 'martial-arts', 'events'],
-    featured: ['DfVAy3ctiXa', 'Dd6qI3wIEah', 'Ddt1NIhsgq4', 'DMpxOiwCCbH', 'DPHNrklDILh', 'DS4e25ijJzS'],
+    featured: ['DfVAy3ctiXa', 'Dd6qI3wIEah', 'Ddt1NIhsgq4', 'DMpxOiwCCbH'],
   },
   {
     slug: 'personal-training', path: '/services/personal-training', icon: 'user',
@@ -286,7 +273,7 @@ export const services: Service[] = [
       ...(timetableCoaches ?? []),
     ],
     links: [{ label: ['Meet the coaches', 'تعرّف على المدربين'], href: '/coaches' }, { label: ['Personal training prices', 'أسعار التدريب الشخصي'], href: '/prices#personal-training' }],
-    featured: ['DS7NMeoCI0n', 'DdB2x9aDYTw', 'DdtkVNrtcws', 'DfSI2HPtJeG', 'DSz-dkHjCOr'],
+    featured: ['DdB2x9aDYTw', 'DdtkVNrtcws', 'DfSI2HPtJeG', 'DSz-dkHjCOr'],
   },
   {
     slug: 'hydro-rest', path: '/services/hydro-rest', icon: 'salad',
@@ -354,7 +341,7 @@ export const services: Service[] = [
       ],
     },
     links: [{ label: ['@hydrorest on Instagram', '‎@hydrorest على إنستغرام'], href: 'https://www.instagram.com/hydrorest/', external: true }],
-    featured: ['DMArpvGtBAB', 'DcgXKyFjmnp', 'DMVD08HR15B', 'DeTpgyPI2-9', 'DfKq8jsoxTV', 'DO8rTH8AFnz', 'DQPOLAUACyJ', 'DKPBIiQCIcF'],
+    featured: ['DMArpvGtBAB', 'DcgXKyFjmnp', 'DMVD08HR15B', 'DfKq8jsoxTV', 'DO8rTH8AFnz', 'DQPOLAUACyJ', 'DKPBIiQCIcF'],
   },
   {
     slug: 'lounge', path: '/services/lounge', icon: 'moon',
@@ -363,7 +350,7 @@ export const services: Service[] = [
     intro: ['A premium rooftop lounge by the pool — coffee, drinks and food with sunset views over Irbid, big-screen football nights and themed evenings. Open to everyone, not only members.', 'لاونج على السطح بجانب المسبح — قهوة ومشروبات وأكل مع إطلالة على غروب إربد، وسهرات مباريات على شاشة كبيرة، وأمسيات خاصة. مفتوح للجميع وليس للمشتركين فقط.'],
     body: [
       ['“More than a lounge — an experience,” as its own Instagram puts it. Expect specialty coffee and desserts like cheesecake, milkshakes, fresh lemon & mint and handcrafted mocktails, served poolside with the city lights below. Birthdays are welcome — the lounge has posted its own “make a wish” celebrations.', '«أكثر من لاونج… تجربة» كما يصف نفسه على إنستغرام. قهوة مميزة وحلويات مثل التشيز كيك، وميلك شيك، وليمون ونعنع منعش، وموكتيلات محضّرة بعناية، تُقدَّم بجانب المسبح وأضواء المدينة تحتك. وأعياد الميلاد أهلاً وسهلاً — اللاونج نشر احتفالات «Make a wish» الخاصة فيه.'],
-      ['The lounge has screened the 2026 World Cup, El Clásico and Champions League nights, and hosts Ladies Night dinners. A new venue for special occasions, Hydrogen Garden, has been announced as opening soon.', 'عرض اللاونج مباريات كأس العالم 2026 والكلاسيكو ودوري الأبطال، ويستضيف أمسيات Ladies Night. كما أُعلن عن قرب افتتاح Hydrogen Garden، وجهة جديدة للمناسبات الخاصة.'],
+      ['The lounge has screened the 2026 World Cup, El Clásico and Champions League nights, and hosts Ladies Night dinners. Next to it, Hydrogen Garden is an open-air venue for special occasions with a 60 m² LED screen — call 079 837 0224.', 'عرض اللاونج مباريات كأس العالم 2026 والكلاسيكو ودوري الأبطال، ويستضيف أمسيات Ladies Night. أما Hydrogen Garden فمساحة خارجية للمناسبات الخاصة مع شاشة LED بمساحة 60 متراً مربعاً، وللحجز 0798370224.'],
     ],
     hero: hero('lounge', 1800, 1013, ['Hydrogen Lounge and the rooftop pool at night.', 'هايدروجين لاونج والمسبح على السطح ليلاً.']),
     highlights: [
@@ -375,8 +362,6 @@ export const services: Service[] = [
       { label: ['Reservations', 'الحجوزات'], value: ['079 837 0157 (lounge line)', '0798370157 (خط اللاونج)'], date: '2026-08-20', source: 'https://www.instagram.com/hydrogen.lounge/p/DcQkM0wDo7z/' },
       { label: ['What’s served', 'ماذا يقدّم'], value: ['Coffee · drinks · food — specialty coffee, desserts, milkshakes, mocktails', 'قهوة · مشروبات · أكل — قهوة مميزة وحلويات وميلك شيك وموكتيلات'], date: '2026-11-09', source: 'https://www.instagram.com/hydrogen.lounge/' },
       { label: ['Who can come', 'لمن؟'], value: ['Everyone — not only members', 'للجميع وليس للمشتركين فقط'], date: '2026-08-02', source: p('Dbh-UDXgBbK') },
-      { label: ['Membership voucher', 'قسيمة الاشتراك'], value: ['Join for a month, get a 10 JD lounge voucher', 'اشترك شهراً واحصل على قسيمة بقيمة 10 دنانير من اللاونج'], date: '2026-09-16', source: p('DdYRaVDIeMj'), past: true },
-      { label: ['Latest match night', 'آخر سهرة مباراة'], value: ['Barcelona vs Atlético Madrid · 8 Nov 2026, 11:00 PM', 'برشلونة × أتلتيكو مدريد · 8/11/2026، 11:00 م'], date: '2026-11-08', source: p('Dfd4JZRCqE-') },
     ],
     faqs: [
       { q: ['Do I need to book for match nights?', 'هل أحتاج إلى الحجز في ليالي المباريات؟'], a: ['Big matches fill up — the club has asked guests to reserve their seats. Call ahead.', 'المباريات الكبيرة تمتلئ بسرعة، وقد طلب النادي من الضيوف حجز أماكنهم. اتصل مسبقاً.'] },
@@ -386,7 +371,7 @@ export const services: Service[] = [
     cta: { kind: 'contact', interest: 'Hydrogen Lounge reservation', label: ['Reserve a table', 'احجز طاولة'] },
     phone: { display: '079 837 0157', tel: '+962798370157', label: ['Lounge reservations', 'حجوزات اللاونج'] },
     related: ['pool-spa', 'hydro-rest', 'events'],
-    links: [{ label: ['@hydrogen.lounge on Instagram', '‎@hydrogen.lounge على إنستغرام'], href: 'https://www.instagram.com/hydrogen.lounge/', external: true }, { label: ['Hydrogen Garden (opening soon)', 'Hydrogen Garden (قريباً)'], href: 'https://www.instagram.com/hydrogen_garden/', external: true }],
+    links: [{ label: ['@hydrogen.lounge on Instagram', '‎@hydrogen.lounge على إنستغرام'], href: 'https://www.instagram.com/hydrogen.lounge/', external: true }, { label: ['Hydrogen Garden · outdoor events', 'Hydrogen Garden · مناسبات خارجية'], href: 'https://www.instagram.com/hydrogen_garden/', external: true }],
     featured: ['DbqJqrGuc2d', 'DbqJpqeOd1S', 'DbqJm_nOv-P', 'Db-tg-5lBFL', 'Db0MHu-Dh-C', 'DbsmYT2Ds8W', 'DcGQGGGDhA_', 'DcLdhmNDRq5', 'Dcqb2BxDrnL', 'DbnTgsqE4ZT', 'Db73aMJAAgH', 'DcvmfMIk-_S', 'DfXDBAxO5YP', 'De43yOEO4uf', 'De437YDO5eg', 'DbY_mTJIkc2', 'Dbh-UDXgBbK', 'DZ3MGPTod55'],
   },
   {
@@ -401,14 +386,14 @@ export const services: Service[] = [
     ],
     facts: [],
     timeline: [
-      { date: '2026-10-29', tag: 'event', title: ['HER Story breast-cancer awareness event', 'فعالية HER Story للتوعية بسرطان الثدي'], text: ['An afternoon of awareness and support at Hydrogen Lounge with partners and guests.', 'أمسية للتوعية والدعم في هايدروجين لاونج مع الشركاء والضيوف.'], source: p('DfH7vdhuRhA'), image: 'ig-DfCFKnlFJFT-01' },
-      { date: '2026-09-16', tag: 'event', title: ['Visit by the Minister of Youth', 'زيارة وزير الشباب'], text: ['Dr. Raed Al-Adwan visited the club with members of parliament.', 'زار معالي الدكتور رائد العدوان النادي برفقة عدد من النواب.'], source: p('DdXVx1QgvaQ'), image: 'ig-DdXVx1QgvaQ-01' },
+      { date: '2026-10-29', tag: 'event', title: ['HER Story breast-cancer awareness event', 'فعالية HER Story للتوعية بسرطان الثدي'], text: ['An afternoon of awareness and support at Hydrogen Lounge with partners and guests.', 'أمسية للتوعية والدعم في هايدروجين لاونج مع الشركاء والضيوف.'], source: p('DfH7vdhuRhA'), image: 'ig-DfH7vdhuRhA-01' },
+      { date: '2026-09-16', tag: 'event', title: ['Visit by the Minister of Youth', 'زيارة وزير الشباب'], text: ['Dr. Raed Al-Adwan visited the club with members of parliament.', 'زار معالي الدكتور رائد العدوان النادي برفقة عدد من النواب.'], source: '' },
       { date: '2026-09-08', tag: 'event', title: ['JO FIT CPT course comes to Irbid', 'دورة CPT من JO FIT في إربد'], text: ['NCSF-accredited personal-trainer certification, hosted at Hydrogen for the first time in Irbid.', 'شهادة المدرب الشخصي باعتماد NCSF، تُقام لأول مرة في إربد في هايدروجين.'], source: p('DdB2x9aDYTw'), image: 'ig-DdB2x9aDYTw-01' },
       { date: '2026-08-09', tag: 'event', title: ['Black-belt exams', 'فحوصات الأحزمة السوداء'], text: ['Hosted under the Jordanian Kickboxing Federation’s exam committee.', 'بإشراف لجنة الفحص في الاتحاد الأردني للكيك بوكسينغ.'], source: p('Db0nRd9N9Hx'), image: 'ig-Db0nRd9N9Hx-01' },
-      { date: '2026-08-05', tag: 'event', title: ['Partnership with Jadara University', 'مذكرة تفاهم مع جامعة جدارا'], text: ['A memorandum to give physical-education students hands-on training at the club.', 'لتعزيز التدريب العملي لطلبة قسم التربية البدنية في النادي.'], source: p('Dbqv7cMCHS8'), image: 'ig-Dbqv7cMCHS8-01' },
+      { date: '2026-08-05', tag: 'event', title: ['Partnership with Jadara University', 'مذكرة تفاهم مع جامعة جدارا'], text: ['A memorandum to give physical-education students hands-on training at the club.', 'لتعزيز التدريب العملي لطلبة قسم التربية البدنية في النادي.'], source: '' },
       { date: '2026-07-24', tag: 'event', title: ['Wadi Al-Hasa water hike', 'رحلة وادي الحسا المائي'], text: ['A summer trail organised in partnership with Hydrogen.', 'مسار صيفي بالشراكة مع هايدروجين.'], source: p('Da7uh62DaRJ'), image: 'ig-Da7uh62DaRJ-01' },
       { date: '2026-07-15', tag: 'event', title: ['Hosting Al-Hussein SC training', 'استضافة تدريبات نادي الحسين'], text: ['The club hosted the team’s training sessions as a partner.', 'استضاف النادي تدريبات الفريق كشريك داعم.'], source: p('Da0Jo5inEvh'), image: 'ig-Da0Jo5inEvh-01' },
-      { date: '2025-07-15', tag: 'event', title: ['First anniversary', 'الذكرى السنوية الأولى'], text: ['Thanking every member who was part of the club’s first year.', 'شكراً لكل من كان جزءاً من عامنا الأول.'], source: p('DMFtCWLqPGa'), image: 'ig-DMFtCWLqPGa-01' },
+      { date: '2025-07-15', tag: 'event', title: ['First anniversary', 'الذكرى السنوية الأولى'], text: ['Thanking every member who was part of the club’s first year.', 'شكراً لكل من كان جزءاً من عامنا الأول.'], source: '' },
     ],
     faqs: [
       { q: ['Can my company, school or team hold an event at Hydrogen?', 'هل يمكن لشركتي أو مدرستي أو فريقي إقامة فعالية في هايدروجين؟'], a: ['The club has hosted sports teams, federation exams, universities, kindergartens and awareness events. Send the details and the team will get back to you.', 'استضاف النادي فرقاً رياضية وفحوصات اتحادات وجامعات ورياض أطفال وفعاليات توعوية. أرسل التفاصيل وسيتواصل معك الفريق.'] },
@@ -426,45 +411,24 @@ export const newsPage: Service = {
   name: ['News & offers', 'الأخبار والعروض'], kicker: ['FROM THE CLUB', 'من النادي'],
   headline: ['Every offer and update, newest first.', 'كل العروض والمستجدات، الأحدث أولاً.'],
   intro: ['Hours changes, holiday closures, launches and the membership offers the club has published. Past offers are shown for reference only — call the club for today’s prices.', 'تغييرات الدوام، والعطل، والإطلاقات الجديدة، وعروض الاشتراك التي نشرها النادي. العروض السابقة للاطلاع فقط — اتصل بالنادي لمعرفة أسعار اليوم.'],
-  hero: hero('offers', 1637, 2048, ['The club’s 2026 New Year membership offer poster.', 'ملصق عرض الاشتراكات بمناسبة السنة الجديدة 2026.']),
+  hero: { src: '/images/display/gym-02.webp', width: 2048, height: 1365, alt: ['The Hydrogen training floor.', 'صالة تدريب هايدروجين.'] },
   highlights: [],
   facts: [
-    { label: ['Latest published membership offer', 'آخر عرض اشتراك منشور'], value: ['1 month 40 JD · 3 months 100 JD (New Year offer, extended to 25 Dec 2025)', 'شهر 40 دينار · 3 أشهر 100 دينار (عرض السنة الجديدة، مُدّد حتى 25/12/2025)'], date: '2025-12-24', source: p('DSp2oRbCCgk'), past: true },
-    { label: ['Member perk', 'ميزة للمشتركين'], value: ['10% off at Adidas Irbid for Hydrogen+ members', 'خصم 10% لأعضاء +Hydrogen في Adidas إربد'], date: '2025-09-13', source: p('DOiynCxiKy1'), past: true },
+    { label: ['Latest published membership offer', 'آخر عرض اشتراك منشور'], value: ['1 month 40 JD · 3 months 100 JD · full year 360 JD (until 31 Dec 2026)', 'شهر 40 ديناراً · 3 أشهر 100 دينار · سنة كاملة 360 ديناراً (حتى 31/12/2026)'], date: '2026-12-23', source: p('DhTK7yRRW51') },
   ],
   faqs: [
     { q: ['Is an offer on this page still valid?', 'هل العرض في هذه الصفحة ما زال سارياً؟'], a: ['Only if the club confirms it. Each item shows the date it was published — call 079 215 1000 to check.', 'فقط إذا أكده النادي. يظهر تاريخ نشر كل عرض — اتصل على 0792151000 للتأكد.'] },
   ],
   timeline: [
-    { date: '2026-11-04', tag: 'opening', title: ['Aqua aerobics launches', 'إطلاق الأكوا إيروبيك'], text: ['A first for Irbid, with Coach Marwa. Members only; limited places.', 'لأول مرة في إربد مع كوتش مروى. للمشتركين فقط والأعداد محدودة.'], source: p('DNQsXJkozGu'), image: 'ig-DNQsXJkozGu-01' },
+    { date: '2026-12-24', tag: 'news', title: ['Women’s class timetable, 26–31 December', 'جدول حصص السيدات 26–31 ديسمبر'], text: ['35 classes from Saturday to Thursday, with Pilates mat added on Tuesday mornings.', '35 حصة من السبت إلى الخميس، مع إضافة بيلاتس مات صباح الثلاثاء.'], source: scheduleSource, image: 'ig-DhV4rLohoVC-01' },
+    { date: '2026-12-23', tag: 'offer', title: ['End-of-2026 membership offers', 'عروض نهاية 2026 على الاشتراكات'], text: ['1 month 40 JD · 3 months 100 JD · a full year 360 JD, less than 1 JD a day.', 'شهر 40 ديناراً · 3 أشهر 100 دينار · سنة كاملة 360 ديناراً، أي أقل من دينار في اليوم.'], source: p('DhTK7yRRW51'), image: 'ig-DhTK7yRRW51-01', until: '2026-12-31' },
     { date: '2026-10-31', tag: 'news', title: ['Hydro Rest on Talabat', 'هايدرو ريست على طلبات'], text: ['Order your favourite Hydro Rest meals for delivery.', 'اطلب وجبات هايدرو ريست المفضلة لديك مع التوصيل.'], source: p('DfKq8jsoxTV'), image: 'ig-DfKq8jsoxTV-01' },
-    { date: '2026-10-10', tag: 'hours', title: ['Nutritionist available daily', 'أخصائية التغذية يومياً'], text: ['9:00 AM – 5:00 PM.', '9:00 ص – 5:00 م.'], source: p('DeTpgyPI2-9'), image: 'ig-DeTpgyPI2-9-01' },
-    { date: '2026-09-16', tag: 'offer', title: ['10 JD lounge voucher', 'قسيمة لاونج بقيمة 10 دنانير'], text: ['Join for one month and get a 10 JD Hydrogen Lounge voucher.', 'اشترك شهراً واحصل على قسيمة بقيمة 10 دنانير من هايدروجين لاونج.'], source: p('DdYRaVDIeMj'), image: 'ig-DdYRaVDIeMj-01' },
     { date: '2026-09-08', tag: 'offer', title: ['30% off the JO FIT CPT course', 'خصم 30% على دورة CPT'], text: ['Limited-time discount on the trainer certification.', 'خصم لفترة محدودة على شهادة المدرب الشخصي.'], source: p('DdB2x9aDYTw'), image: 'ig-DdB2x9aDYTw-01' },
-    { date: '2026-08-06', tag: 'hours', title: ['Ladies’ pool hours', 'أوقات مسبح السيدات'], text: ['Daily 9:00 AM – 5:00 PM.', 'يومياً 9:00 ص – 5:00 م.'], source: p('Dbsnf4Qjt78'), image: 'ig-Dbsnf4Qjt78-01' },
     { date: '2026-07-29', tag: 'hours', title: ['New ladies’ gym hours', 'دوام جديد للسيدات'], text: ['From 1 August 2026: 8:00 AM – 11:00 PM.', 'ابتداءً من 1/8/2026: 8:00 ص – 11:00 م.'], source: p('DbYWJMxFVaA'), image: 'ig-DbYWJMxFVaA-01' },
     { date: '2026-07-29', tag: 'opening', title: ['Hydrogen Lounge opens nightly', 'هايدروجين لاونج يومياً'], text: ['Daily 6:00 PM – 2:00 AM.', 'يومياً 6:00 م – 2:00 ص.'], source: p('DbY_mTJIkc2'), image: 'ig-DbY_mTJIkc2-01' },
-    { date: '2026-07-26', tag: 'closure', title: ['No ladies’ pool on 30 July', 'لا يوجد مسبح للسيدات يوم 30 يوليو'], text: ['Closed to ladies on Thursday 30/7/2026 for a private event.', 'نعتذر عن استقبال السيدات يوم الخميس 30/7/2026 بسبب فعالية خاصة.'], source: p('DbQKU0AFZ4L'), image: 'ig-DbQKU0AFZ4L-01' },
-    { date: '2026-07-03', tag: 'offer', title: ['Men’s pool all week', 'مسبح الرجال طوال الأسبوع'], text: ['From 4 July 2026: 5 JD members, 10 JD non-members.', 'ابتداءً من 4/7/2026: 5 دنانير للمشتركين و10 لغير المشتركين.'], source: p('DaVOb2yDzqM'), image: 'ig-DaVOb2yDzqM-01' },
-    { date: '2026-06-27', tag: 'opening', title: ['Swimming courses with North Sharks', 'دورات سباحة مع North Sharks'], text: ['Kids from 4 July, women from 5 July 2026.', 'الأطفال من 4 يوليو والسيدات من 5 يوليو 2026.'], source: p('DaGORnjI7ko'), image: 'ig-DaGORnjI7ko-01' },
-    { date: '2026-05-23', tag: 'closure', title: ['Eid al-Adha holiday', 'عطلة عيد الأضحى'], text: ['Closed from Tuesday 26/5/2026; reopening Saturday 30/5/2026.', 'العطلة من الثلاثاء 26/5/2026 والعودة يوم السبت 30/5/2026.'], source: p('DYsR5rSou_U'), image: 'ig-DYsR5rSou_U-01' },
-    { date: '2026-05-23', tag: 'offer', title: ['Independence Day offer', 'عرض عيد الاستقلال'], text: ['20% off the monthly membership on Sunday and Monday only.', 'خصم 20% على الاشتراك الشهري يومي الأحد والاثنين فقط.'], source: p('DYsJXkUo2F2'), image: 'ig-DYsJXkUo2F2-01' },
-    { date: '2026-03-17', tag: 'closure', title: ['Eid al-Fitr holiday', 'عطلة عيد الفطر'], text: ['From Thursday 19/3/2026; reopening Monday 22/3/2026.', 'من الخميس 19/3/2026 والعودة يوم الاثنين 22/3/2026.'], source: p('DV_7hW4iD8o'), image: 'ig-DV_7hW4iD8o-01' },
-    { date: '2026-02-19', tag: 'hours', title: ['Ramadan hours', 'دوام رمضان'], text: ['Men 12–6 PM & 8:30 PM–2 AM · Ladies 12–5:30 PM & 8:30 PM–1 AM.', 'الرجال 12–6 م و8:30 م–2 ص · السيدات 12–5:30 م و8:30 م–1 ص.'], source: p('DU8KYELCcnM'), image: 'ig-DU8KYELCcnM-01' },
-    { date: '2025-12-31', tag: 'closure', title: ['New Year’s Day', 'رأس السنة الميلادية'], text: ['Closed on New Year’s Day; back on Saturday.', 'عطلة يوم رأس السنة والعودة يوم السبت.'], source: p('DS7vcJRiL18'), image: 'ig-DS7vcJRiL18-01' },
-    { date: '2025-12-30', tag: 'offer', title: ['Martial-arts courses 40 JD', 'دورات فنون قتالية بـ 40 دينار'], text: ['One-month course, 3 sessions a week. Offer until 8/1/2026.', 'دورة لمدة شهر، 3 حصص أسبوعياً. العرض حتى 8/1/2026.'], source: p('DS4e25ijJzS'), image: 'ig-DS4e25ijJzS-01' },
-    { date: '2025-12-24', tag: 'offer', title: ['New Year offer extended', 'تمديد عرض السنة الجديدة'], text: ['1 month 40 JD, 3 months 100 JD until Thursday 25/12/2025.', 'شهر 40 دينار، 3 أشهر 100 دينار حتى الخميس 25/12/2025.'], source: p('DSp2oRbCCgk'), image: 'ig-DSp2oRbCCgk-01' },
-    { date: '2025-12-21', tag: 'offer', title: ['New Year 2026 offer', 'عرض السنة الجديدة 2026'], text: ['Three days only: 1 month 40 JD, 3 months 100 JD.', 'لمدة ثلاثة أيام فقط: شهر 40 دينار، 3 أشهر 100 دينار.'], source: p('DSiOd0ej8q3'), image: 'ig-DSiOd0ej8q3-01' },
-    { date: '2025-09-13', tag: 'offer', title: ['Adidas member discount', 'خصم Adidas للمشتركين'], text: ['10% off sportswear at Adidas Irbid for Hydrogen+ members.', 'خصم 10% على الملابس الرياضية في Adidas إربد لأعضاء +Hydrogen.'], source: p('DOiynCxiKy1'), image: 'ig-DOiynCxiKy1-01' },
-    { date: '2025-09-01', tag: 'offer', title: ['Mawlid offer', 'عرض المولد النبوي'], text: ['Two months for 75 JD.', 'اشتراك شهرين بـ 75 دينار.'], source: p('DOEibRvDN3a'), image: 'ig-DOEibRvDN3a-01' },
-    { date: '2025-08-26', tag: 'news', title: ['Hiring: female fitness trainers', 'مطلوب مدربات لياقة'], text: ['3+ years’ experience. See Careers.', 'خبرة لا تقل عن 3 سنوات. راجع صفحة الوظائف.'], source: p('DN1H_qRWBI9'), image: 'ig-DN1H_qRWBI9-01' },
-    { date: '2025-08-16', tag: 'opening', title: ['Reformer Pilates room opens', 'افتتاح غرفة الريفورمر بيلاتس'], text: ['A first for Irbid.', 'لأول مرة في إربد.'], source: p('DNbCr-etD9t'), image: 'ig-DNbCr-etD9t-01' },
     { date: '2025-07-20', tag: 'offer', title: ['Hydro Rest meal subscriptions', 'اشتراكات وجبات هايدرو ريست'], text: ['Monthly plans from 75 JD (salads) to 180 JD.', 'اشتراكات شهرية من 75 دينار (السلطات) حتى 180 دينار.'], source: p('DMVD08HR15B'), image: 'ig-DMVD08HR15B-01' },
     { date: '2025-06-23', tag: 'offer', title: ['Summer pool entry', 'دخولية المسبح الصيفية'], text: ['5 JD for gym members, 10 JD for non-members.', '5 دنانير لمشتركي الجيم و10 لغير المشتركين.'], source: p('DLPNhjNpUG_'), image: 'ig-DLPNhjNpUG_-01' },
-    { date: '2025-05-27', tag: 'opening', title: ['Hydro Rest restaurant opens', 'افتتاح مطعم هايدرو ريست'], text: ['The club’s healthy restaurant opened its doors.', 'افتتح مطعم النادي الصحي أبوابه.'], source: p('DKPBIiQCIcF'), image: 'ig-DKKR7eKi0i--01' },
-    { date: '2025-05-26', tag: 'opening', title: ['Outdoor pool opens for 2025', 'افتتاح المسبح الخارجي 2025'], text: ['Opening week: free entry for members — ladies Tue & Wed, men Thu, 10 AM–7 PM.', 'أسبوع الافتتاح: دخول مجاني للمشتركين — السيدات الثلاثاء والأربعاء، والرجال الخميس، 10 ص–7 م.'], source: p('DKILlUyi5zE'), image: 'ig-DKILlUyi5zE-01' },
-    { date: '2025-03-19', tag: 'offer', title: ['Mother’s Day offer', 'عرض عيد الأم'], text: ['Three months for mothers: 100 JD.', 'اشتراك خاص للأمهات 3 أشهر بـ 100 دينار.'], source: p('DHYi_5Doztv'), image: 'ig-DHYi_5Doztv-01' },
-    { date: '2025-02-22', tag: 'offer', title: ['Ramadan offers', 'عروض رمضان'], text: ['1 month 40 JD, 3 months 100 JD.', 'شهر 40 دينار، 3 أشهر 100 دينار.'], source: p('DGY05anoW6E'), image: 'ig-DGY05anoW6E-01' },
+    { date: '2025-05-27', tag: 'opening', title: ['Hydro Rest restaurant opens', 'افتتاح مطعم هايدرو ريست'], text: ['The club’s healthy restaurant opened its doors.', 'افتتح مطعم النادي الصحي أبوابه.'], source: p('DKPBIiQCIcF'), image: 'ig-DKPBIiQCIcF-01' },
   ],
   cta: { kind: 'membership', interest: 'Current membership offer', label: ['Ask about today’s offer', 'اسأل عن عرض اليوم'] },
   related: ['gym', 'ladies', 'pool-spa'],

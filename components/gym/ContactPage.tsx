@@ -7,6 +7,7 @@ import { ArrowUpRight, Camera, Clock, Mail, MapPin, MessageCircle, Navigation, P
 import { useGymLanguage } from './SiteShell';
 import { sessionState, formatClock } from '@/lib/site-info';
 import { useSiteInfo } from '@/lib/admin/overrides';
+import { liveSource } from '@/lib/post-links';
 import './service-page.css';
 import './feature-pages.css';
 
@@ -44,7 +45,7 @@ export default function ContactPage() {
             const st = now ? sessionState(h, now) : null;
             return (
               <li key={h.id}>
-                <div><b>{t(h.en, h.ar)}</b><small>{t('Published', 'منشور')} {fmt(h.published)} · <a href={h.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></small></div>
+                <div><b>{t(h.en, h.ar)}</b><small>{t('Published', 'منشور')} {fmt(h.published)}{liveSource(h.source) && <> · <a href={h.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></>}</small></div>
                 <span className="fp-time" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{formatClock(h.open, lang)} – {formatClock(h.close, lang)}</span>
                 {st && <span className={`fp-state ${st.isOpen ? 'is-open' : ''}`}>{st.isOpen ? t('Open now', 'متاح الآن') : t('Closed', 'مغلق')}</span>}
               </li>

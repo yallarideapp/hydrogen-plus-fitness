@@ -15,7 +15,7 @@ import {WorkoutLog,WeightLog,RequestList,DataControls,ammanToday,arCount,fmtDate
 import TrainingJourney from './TrainingJourney';
 import {MyMembership,fetchSubscription,daysBetween,type Sub} from './Plans';
 import {InstallApp} from './SiteExtras';
-import {usePlans,useSchedule} from '@/lib/admin/overrides';
+import {useAllPlans,useSchedule} from '@/lib/admin/overrides';
 import MyClasses,{classesSummary,classKey,clock,type Session} from './MyClasses';
 import {MEMBER_EVENT} from '@/lib/member-events';
 import './experiences.css';
@@ -33,7 +33,7 @@ const LAND:Record<string,[TabId,MoreId?]>={membership:['membership'],workouts:['
 const RING=2*Math.PI*46;
 
 export default function MemberExperience(){
- const {lang,t}=useGymLanguage();const cats=usePlans();
+ const {lang,t}=useGymLanguage();const cats=useAllPlans();
  const [tab,setTab]=useState<TabId>('membership');const [seen,setSeen]=useState<TabId[]>(['membership']);
  const [today,setToday]=useState('');// set after mount: the static page is built on another day
  const [member,setMember]=useState<Member>({status:'loading',data:null});const [subs,setSubs]=useState<Subs>({kind:'loading'});

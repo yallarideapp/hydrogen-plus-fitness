@@ -22,7 +22,6 @@ export default function CareersPage() {
           <ul><li>{t('At least 3 years’ experience', 'خبرة لا تقل عن 3 سنوات')}</li><li>{t('Send your CV on WhatsApp or apply in person at the gym', 'إرسال السيرة الذاتية عبر واتساب أو التقديم مباشرة داخل الجيم')}</li></ul>
           <div className="sp-actions">
             <a className="sp-btn sp-btn-red" href={`https://wa.me/${contact.careersWhatsapp.number}?text=${cvText}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} />{t('Send CV on WhatsApp', 'أرسل سيرتك عبر واتساب')} <span dir="ltr">{contact.careersWhatsapp.display}</span></a>
-            <a className="sp-btn" href="https://www.instagram.com/p/DN1H_qRWBI9/" target="_blank" rel="noopener noreferrer">{t('See the post', 'شاهد المنشور')}<ArrowUpRight size={15} /></a>
           </div>
           <p className="sp-note">{t('This vacancy was published in August 2025 and may be filled. Call the club to ask about current openings.', 'نُشر هذا الشاغر في أغسطس 2025 وقد يكون تم شغله. اتصل بالنادي للسؤال عن الشواغر الحالية.')}</p>
         </article>

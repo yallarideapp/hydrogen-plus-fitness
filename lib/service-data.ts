@@ -1,5 +1,6 @@
 import instagram from './instagram-posts.json';
 import serviceMap from './service-posts.json';
+import { isRemovedPost } from './post-links';
 import { services, newsPage, serviceBySlug, type Service } from './services';
 
 export type ServiceMedia = { src: string; thumb: string; width: number; height: number; kind: 'image' | 'video'; poster?: string; posterThumb?: string };
@@ -11,7 +12,7 @@ type RawPost = { id: string; url: string; publishedAt?: string; caption: string;
 
 const thumbOf = (src?: string) => (src && /^\/images\/(archive|facebook)\/.+\.jpg$/.test(src) ? src.replace(/^\/images\/(archive|facebook)\//, '/images/thumbs/').replace(/\.jpg$/, '.webp') : src ?? '');
 
-const all: ServicePost[] = (instagram as RawPost[]).map((p) => ({
+const all: ServicePost[] = (instagram as RawPost[]).filter((p) => !isRemovedPost(p.id.replace(/^ig-/, ''))).map((p) => ({
   id: p.id, code: p.id.replace(/^ig-/, ''), url: p.url, date: (p.publishedAt ?? '').slice(0, 10), caption: p.caption, kind: p.kind,
   collab: p.collaborators?.filter((c) => c !== 'hydrogenplusfitness'),
   media: p.media.map((m) => ({ src: m.src, thumb: thumbOf(m.kind === 'video' ? m.poster : m.src), width: m.width, height: m.height, kind: m.kind, ...(m.poster ? { poster: m.poster, posterThumb: thumbOf(m.poster) } : {}) })),

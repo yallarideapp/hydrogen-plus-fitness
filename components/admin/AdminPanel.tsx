@@ -11,6 +11,7 @@ import { EMPTY, readOverrides, sanitize, textKey, useOverrides, writeOverrides, 
 import { blobToDataUrl, dataUrlToBlob, deletePhoto, getPhoto, newPhotoId, photoIds, putPhoto, toWebp } from '@/lib/admin/photos';
 import { services as baseServices, newsPage, type Bi, type MenuSection, type Service, type ServiceFact, type ServiceFaq, type TimelineItem, type TimelineTag } from '@/lib/services';
 import { contact as baseContact, hours as baseHours, type HoursRow } from '@/lib/site-info';
+import { campaign } from '@/lib/campaign';
 import { schedule as baseClasses, scheduleDays as baseDays, type ClassCategory, type ScheduledClass, type ScheduleDay } from '@/lib/schedule';
 import { planCategories, type Plan, type PlanCategory } from '@/lib/plans';
 import textCatalog from '@/lib/admin/text-catalog.json';
@@ -240,7 +241,7 @@ function Overview({ d, go, counts }: { d: Overrides; go: (t: TabId) => void; cou
   const checks: [boolean, string, string, TabId][] = [
     [!!(d.contact?.cliq && !d.contact.cliq.example), 'Enter the club’s real CliQ alias for paying plans (an example is shown now).', 'اكتب اسم CliQ الحقيقي للنادي لدفع الاشتراكات (الموجود حالياً تجريبي).', 'contact'],
     [!!d.contact, 'Confirm the phone numbers and WhatsApp (WhatsApp on 079 215 1000 was never confirmed).', 'تأكد من أرقام الهاتف والواتساب (رقم الواتساب 079 215 1000 غير مؤكد).', 'contact'],
-    [!!(d.services?.offers || d.services?.gym), 'Update the current membership offer (the latest published one is from December 2025).', 'حدّث عرض الاشتراك الحالي (آخر عرض منشور من ديسمبر 2025).', 'prices'],
+    [!!(d.services?.offers || d.services?.gym), 'Update the membership offer (the end-of-2026 offer stops by itself after 31 December).', 'حدّث عرض الاشتراكات (عرض نهاية 2026 يتوقف تلقائياً بعد 31 ديسمبر).', 'prices'],
     [!!d.schedule, 'Check the class timetable (the published week repeats every week until you change it).', 'راجع جدول الحصص (الأسبوع المنشور يتكرر كل أسبوع حتى تغيّره).', 'schedule'],
     [!!d.services?.['hydro-rest']?.menu, 'Check the Hydro Rest menu prices (menu from August 2025).', 'راجع أسعار منيو هايدرو ريست (منيو أغسطس 2025).', 'prices'],
     [!!d.hours, 'Check the opening hours.', 'راجع أوقات الدوام.', 'contact'],
@@ -336,7 +337,7 @@ function ServicesTab({ svcOf, setSvc, d, setPhoto, base }: { svcOf: (s: string) 
       {s.menu && <MenuEditor menu={s.menu} onChange={set('menu')} />}
       {(s.timeline || slug === 'offers') && <Section title={A('News & offers timeline', 'سجل الأخبار والعروض')} intro={A('Newest first. Add a row to announce a new offer, holiday hours or an event.', 'الأحدث أولاً. أضف سطراً لإعلان عرض جديد أو دوام عطلة أو فعالية.')}>
         <Rows items={s.timeline ?? []} onChange={set('timeline')} make={(): TimelineItem => ({ date: new Date().toISOString().slice(0, 10), tag: 'offer', title: ['', ''], source: '' })} addLabel={A('Add news or offer', 'إضافة خبر أو عرض')} title={(t) => `${t.date} · ${A(t.title[0] || 'New', t.title[1] || 'جديد')}`}
-          render={(t, put) => <><div className="adm-grid3"><Field type="date" label={A('Date', 'التاريخ')} value={t.date} onChange={(v) => put({ ...t, date: v })} /><label className="adm-field"><span className="adm-label">{A('Type', 'النوع')}</span><select value={t.tag} onChange={(e) => put({ ...t, tag: e.target.value as TimelineTag })}>{TAGS.map(([v, en, ar]) => <option key={v} value={v}>{A(en, ar)}</option>)}</select></label><Field label={A('Link (optional)', 'رابط (اختياري)')} dir="ltr" value={t.source} invalid={!urlOk(t.source)} onChange={(v) => put({ ...t, source: v })} /></div><BiInput label={A('Title', 'العنوان')} value={t.title} onChange={(v) => put({ ...t, title: v })} /><BiInput label={A('Details', 'التفاصيل')} value={t.text ?? ['', '']} onChange={(v) => put({ ...t, text: v })} multi /></>} />
+          render={(t, put) => <><div className="adm-grid3"><Field type="date" label={A('Date', 'التاريخ')} value={t.date} onChange={(v) => put({ ...t, date: v })} /><label className="adm-field"><span className="adm-label">{A('Type', 'النوع')}</span><select value={t.tag} onChange={(e) => put({ ...t, tag: e.target.value as TimelineTag })}>{TAGS.map(([v, en, ar]) => <option key={v} value={v}>{A(en, ar)}</option>)}</select></label><Field label={A('Link (optional)', 'رابط (اختياري)')} dir="ltr" value={t.source} invalid={!urlOk(t.source)} onChange={(v) => put({ ...t, source: v })} /></div>{t.tag === 'offer' && <Field type="date" label={A('Last day of the offer (optional)', 'آخر يوم في العرض (اختياري)')} value={t.until ?? ''} hint={A('Without a date it counts as current for 30 days', 'بدون تاريخ يُعتبر سارياً 30 يوماً')} onChange={(v) => put({ ...t, until: v || undefined })} />}<BiInput label={A('Title', 'العنوان')} value={t.title} onChange={(v) => put({ ...t, title: v })} /><BiInput label={A('Details', 'التفاصيل')} value={t.text ?? ['', '']} onChange={(v) => put({ ...t, text: v })} multi /></>} />
       </Section>}
       <Section title={A('Questions & answers', 'أسئلة وأجوبة')}><Rows items={s.faqs} onChange={set('faqs')} make={(): ServiceFaq => ({ q: ['', ''], a: ['', ''] })} addLabel={A('Add question', 'إضافة سؤال')} title={(f) => A(f.q[0] || 'New question', f.q[1] || 'سؤال جديد')} render={(f, put) => <><BiInput label={A('Question', 'السؤال')} value={f.q} onChange={(v) => put({ ...f, q: v })} /><BiInput label={A('Answer', 'الجواب')} value={f.a} onChange={(v) => put({ ...f, a: v })} multi /></>} /></Section>
       {s.phone && <Section title={A('Phone on this page', 'الهاتف في هذه الصفحة')}><div className="adm-grid3"><Field label={A('Number as shown', 'الرقم كما يظهر')} dir="ltr" value={s.phone.display} onChange={(v) => set('phone')({ ...s.phone!, display: v })} /><Field label={A('Number to dial', 'الرقم للاتصال')} dir="ltr" value={s.phone.tel} hint="+9627…" onChange={(v) => set('phone')({ ...s.phone!, tel: v.replace(/[^\d+]/g, '') })} /></div><BiInput label={A('Button text', 'نص الزر')} value={s.phone.label} onChange={(v) => set('phone')({ ...s.phone!, label: v })} /></Section>}
@@ -399,6 +400,11 @@ function PlansEditor({ plans, setPlans }: { plans: PlanCategory[]; setPlans: (v:
               <Field type="number" label={A('Length in months (optional)', 'المدة بالأشهر (اختياري)')} value={p.months ? String(p.months) : ''} hint={A('Used for the end date and “per month”', 'لحساب تاريخ الانتهاء و«بالشهر»')} onChange={(v) => { const n = parseInt(v, 10); put({ ...p, months: n >= 1 && n <= 24 ? n : undefined }); }} />
               <Field type="number" label={A('Or length in days (optional)', 'أو المدة بالأيام (اختياري)')} value={p.days ? String(p.days) : ''} hint={A('For short passes, e.g. 1 for a day pass', 'للدخول القصير، مثلاً 1 للدخول اليومي')} onChange={(v) => { const n = parseInt(v, 10); put({ ...p, days: n >= 1 && n <= 60 ? n : undefined }); }} />
               <div className="adm-checks-col"><label className="adm-check"><input type="checkbox" checked={!!p.example} onChange={(e) => put({ ...p, example: e.target.checked || undefined })} />{A('Example price (not confirmed)', 'سعر تقريبي (غير مؤكد)')}</label><label className="adm-check"><input type="checkbox" checked={!!p.popular} onChange={(e) => put({ ...p, popular: e.target.checked || undefined })} />{A('Most popular', 'الأكثر طلباً')}</label></div>
+            </div>
+            <div className="adm-grid3">
+              <Field type="number" label={A('Offer price (optional)', 'سعر العرض (اختياري)')} value={p.offer ? String(p.offer.price) : ''} hint={A('Leave empty for no offer', 'اتركه فارغاً إذا لا يوجد عرض')} onChange={(v) => put({ ...p, offer: v === '' ? undefined : { ...p.offer, price: Math.max(0, Number(v) || 0), until: p.offer?.until ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date(Date.now() + 7 * 864e5)) } })} />
+              <Field type="date" label={A('Last day of the offer', 'آخر يوم في العرض')} value={p.offer?.until ?? ''} hint={A('The usual price returns by itself the next day', 'يعود السعر المعتاد تلقائياً في اليوم التالي')} onChange={(v) => { if (p.offer && v) put({ ...p, offer: { ...p.offer, until: v } }); }} />
+              <div className="adm-checks-col"><label className="adm-check"><input type="checkbox" checked={!!p.offerOnly} onChange={(e) => put({ ...p, offerOnly: e.target.checked || undefined })} />{A('Only during the offer', 'خلال العرض فقط')}</label></div>
             </div>
             <BiInput label={A('Unit (optional)', 'الوحدة (اختياري)')} value={p.unit ?? ['', '']} placeholder={['per session', 'للحصة']} onChange={(v) => put({ ...p, unit: v[0] || v[1] ? v : undefined })} />
             <BiInput label={A('Note (optional)', 'ملاحظة (اختياري)')} value={p.note ?? ['', '']} onChange={(v) => put({ ...p, note: v[0] || v[1] ? v : undefined })} />
@@ -574,8 +580,10 @@ function PhotosTab({ d, setPhoto, flash }: { d: Overrides; setPhoto: (p: string,
 function AppearanceTab({ d, update }: { d: Overrides; update: (fn: (o: Overrides) => Overrides) => void }) {
   const { A } = useA();
   const accent = d.accent ?? DEFAULT_ACCENT;
-  const an = d.announcement ?? { on: false, text: ['', ''] as Bi, href: '' };
-  const setAn = (v: typeof an) => update((o) => ({ ...o, announcement: !v.on && !v.text[0] && !v.text[1] && !v.href ? undefined : v }));
+  // Until the admin writes a bar, the site shows the club's current campaign up to its last day; start from that one.
+  const running = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(new Date()) <= campaign.until;
+  const an = d.announcement ?? (running ? { on: true, text: campaign.text, href: campaign.href } : { on: false, text: ['', ''] as Bi, href: '' });
+  const setAn = (v: typeof an) => update((o) => ({ ...o, announcement: !running && !v.on && !v.text[0] && !v.text[1] && !v.href ? undefined : v }));
   const presets = ['#e73434', '#d97706', '#16a34a', '#0ea5e9', '#7c3aed', '#db2777'];
   return (
     <>

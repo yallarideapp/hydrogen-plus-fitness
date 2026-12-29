@@ -1,6 +1,6 @@
 // Transcribed from Hydrogen Plus Fitness & Spa’s published women’s timetable.
-// Source: https://www.instagram.com/hydrogenplusfitness/p/DfZrJukouow/
-// Week: 7–12 November 2026. All times are local to Irbid (Asia/Amman).
+// Source: https://www.instagram.com/hydrogenplusfitness/p/DhV4rLohoVC/
+// Week: 26–31 December 2026 (posted 24 December). All times are local to Irbid (Asia/Amman).
 // Categories are browsing filters. No duration or capacity was published.
 
 export type ClassCategory = 'cardio' | 'strength' | 'balance';
@@ -15,36 +15,40 @@ export type ScheduledClass = {
   category: ClassCategory;
 };
 
+/** The post the week above was read from; every "source" link to the timetable uses it. */
+export const scheduleSource = 'https://www.instagram.com/hydrogenplusfitness/p/DhV4rLohoVC/';
+export const schedulePublished = '2026-12-24';
+
 export const scheduleDays: ScheduleDay[] = [
   {
     "en": "Saturday",
     "ar": "السبت",
-    "date": "2026-11-07"
+    "date": "2026-12-26"
   },
   {
     "en": "Sunday",
     "ar": "الأحد",
-    "date": "2026-11-08"
+    "date": "2026-12-27"
   },
   {
     "en": "Monday",
     "ar": "الاثنين",
-    "date": "2026-11-09"
+    "date": "2026-12-28"
   },
   {
     "en": "Tuesday",
     "ar": "الثلاثاء",
-    "date": "2026-11-10"
+    "date": "2026-12-29"
   },
   {
     "en": "Wednesday",
     "ar": "الأربعاء",
-    "date": "2026-11-11"
+    "date": "2026-12-30"
   },
   {
     "en": "Thursday",
     "ar": "الخميس",
-    "date": "2026-11-12"
+    "date": "2026-12-31"
   }
 ];
 
@@ -82,7 +86,7 @@ export const schedule: ScheduledClass[] = [
     "period": "PM",
     "name": "Back & Plank",
     "ar": "الظهر والبلانك",
-    "coach": "LESYA",
+    "coach": "SARA",
     "category": "strength"
   },
   {
@@ -107,9 +111,9 @@ export const schedule: ScheduledClass[] = [
     "day": "Sunday",
     "time": "10:00",
     "period": "AM",
-    "name": "Power Glutes",
-    "ar": "تقوية عضلات الأرداف",
-    "coach": "LESYA",
+    "name": "Core",
+    "ar": "تمارين الجذع",
+    "coach": "MARWA",
     "category": "strength"
   },
   {
@@ -134,8 +138,8 @@ export const schedule: ScheduledClass[] = [
     "day": "Sunday",
     "time": "6:00",
     "period": "PM",
-    "name": "Step",
-    "ar": "ستيب",
+    "name": "Tabata",
+    "ar": "تاباتا",
     "coach": "SARA",
     "category": "cardio"
   },
@@ -208,17 +212,17 @@ export const schedule: ScheduledClass[] = [
     "period": "PM",
     "name": "Upper Body",
     "ar": "الجزء العلوي من الجسم",
-    "coach": "LESYA",
+    "coach": "SARA",
     "category": "strength"
   },
   {
     "day": "Tuesday",
     "time": "10:00",
     "period": "AM",
-    "name": "Step Advanced",
-    "ar": "ستيب متقدم",
+    "name": "Pilates Mat",
+    "ar": "بيلاتس مات",
     "coach": "MARWA",
-    "category": "cardio"
+    "category": "balance"
   },
   {
     "day": "Tuesday",
@@ -253,17 +257,17 @@ export const schedule: ScheduledClass[] = [
     "period": "PM",
     "name": "Inner Thigh",
     "ar": "عضلات الفخذ الداخلية",
-    "coach": "LESYA",
+    "coach": "KATIE",
     "category": "strength"
   },
   {
     "day": "Tuesday",
     "time": "8:00",
     "period": "PM",
-    "name": "Cycling",
-    "ar": "الدراجة",
+    "name": "Core",
+    "ar": "تمارين الجذع",
     "coach": "FARAH",
-    "category": "cardio"
+    "category": "strength"
   },
   {
     "day": "Wednesday",
@@ -278,10 +282,10 @@ export const schedule: ScheduledClass[] = [
     "day": "Wednesday",
     "time": "11:00",
     "period": "AM",
-    "name": "SHD & TR ABS",
-    "ar": "SHD & TR ABS",
-    "coach": "LESYA",
-    "category": "strength"
+    "name": "Step",
+    "ar": "ستيب",
+    "coach": "MARWA",
+    "category": "cardio"
   },
   {
     "day": "Wednesday",
@@ -296,10 +300,10 @@ export const schedule: ScheduledClass[] = [
     "day": "Wednesday",
     "time": "6:00",
     "period": "PM",
-    "name": "Core",
-    "ar": "تمارين الجذع",
+    "name": "Step",
+    "ar": "ستيب",
     "coach": "KATIE",
-    "category": "strength"
+    "category": "cardio"
   },
   {
     "day": "Wednesday",

@@ -3073,6 +3073,29 @@ html.hx-light.hp-ar-pending body {
     :scope:is(html.hx-light) .pl-wa {
         color: #286d38
     }
+    :scope:is(html.hx-light) .pl-price s {
+        color: var(--hp3-muted)
+    }
+    :scope:is(html.hx-light) .pl-dialog-price s {
+        color: #a2a89e
+    }
+    :scope:is(html.hx-light) .pl-offer-line {
+        border: 1px solid #d92b2b;
+        background: #d92b2b1f;
+        color: #15150f
+    }
+    :scope:is(html.hx-light) .pl-offer-line svg {
+        color: #8e0b0b
+    }
+    :scope:is(html.hx-light) .pl-offer-line a {
+        color: inherit
+    }
+    :scope:is(html.hx-light) .pl-card.is-offer {
+        border-color: #d92b2b
+    }
+    :scope:is(html.hx-light) .pl-card.is-offer .pl-badge {
+        background: #d92b2b
+    }
     :scope:is(html.hx-light) .sp {
         --red: #e73434;
         --bg: #eceeed;
@@ -3374,6 +3397,9 @@ html.hx-light.hp-ar-pending body {
     :scope:is(html.hx-light) .sp-media-tabs button.is-on {
         background: var(--red);
         border-color: var(--red)
+    }
+    :scope:is(html.hx-light) .sp-tl-until {
+        color: #a2a89e
     }
     :scope:is(html.hx-light) .hx-services>button.is-active {
         color: var(--hp3-red)
@@ -4849,6 +4875,9 @@ html.hx-light:not(.hx-light) .hp3 .fp-state,html.hx-light:not(.hx-light) .hp3 .s
         color: #fff
     }
     :scope:is(html.hx-light) .pl-choose.is-red.is-red {
+        color: #fff
+    }
+    :scope:is(html.hx-light) .pl-card.is-offer .pl-badge.pl-badge {
         color: #fff
     }
     :scope:is(html.hx-light) .sp-eyebrow.sp-eyebrow:before {

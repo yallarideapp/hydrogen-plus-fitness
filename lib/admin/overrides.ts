@@ -5,7 +5,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { contact as baseContact, hours as baseHours, type HoursRow } from '@/lib/site-info';
 import { schedule as baseClasses, scheduleDays as baseDays, ammanToday, rollDays, type ScheduledClass, type ScheduleDay } from '@/lib/schedule';
 import type { Bi, MenuSection, Service, ServiceFact, ServiceFaq, TimelineItem } from '@/lib/services';
-import { planCategories, type Plan, type PlanCategory } from '@/lib/plans';
+import { livePlans, planCategories, type Plan, type PlanCategory, type PlanOffer } from '@/lib/plans';
+import { campaign } from '@/lib/campaign';
 
 export type Contact = typeof baseContact;
 export type ServicePatch = Partial<{
@@ -52,7 +53,7 @@ function cleanFaqs(v: unknown): ServiceFaq[] | undefined {
 }
 function cleanTimeline(v: unknown): TimelineItem[] | undefined {
   if (!Array.isArray(v)) return undefined;
-  return v.slice(0, 120).flatMap((x) => { const title = bi(x?.title); if (!title || !TAGS.includes(x.tag)) return []; const text = bi(x.text); return [{ date: date(x.date), tag: x.tag, title, ...(text && (text[0] || text[1]) ? { text } : {}), source: url(x.source) ?? '' , ...(isStr(x.image, 300) && x.image ? { image: x.image } : {}) }]; });
+  return v.slice(0, 120).flatMap((x) => { const title = bi(x?.title); if (!title || !TAGS.includes(x.tag)) return []; const text = bi(x.text); return [{ date: date(x.date), tag: x.tag, title, ...(text && (text[0] || text[1]) ? { text } : {}), source: url(x.source) ?? '' , ...(isStr(x.image, 300) && x.image ? { image: x.image } : {}), ...(date(x.until) ? { until: date(x.until) } : {}) }]; });
 }
 function cleanMenu(v: unknown): Service['menu'] | undefined {
   if (!v || typeof v !== 'object') return undefined;
@@ -84,6 +85,11 @@ function cleanService(v: unknown): ServicePatch | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+function cleanOffer(v: unknown): PlanOffer | undefined {
+  const o = v as Record<string, unknown> | undefined; const price = Number(o?.price); const until = date(o?.until);
+  if (!o || typeof o !== 'object' || !until || o.price === '' || !Number.isFinite(price) || price < 0 || price > 100000) return undefined;
+  return { price: Math.round(price * 100) / 100, until, ...(url(o.source) ? { source: url(o.source) } : {}) };
+}
 function cleanPlans(v: unknown): PlanCategory[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const cats = v.slice(0, 30).flatMap((c: Record<string, unknown>) => {
@@ -94,7 +100,7 @@ function cleanPlans(v: unknown): PlanCategory[] | undefined {
       if (!label || !isStr(p.id, 40) || !/^[a-z0-9-]{1,40}$/.test(p.id) || !Number.isFinite(price) || price < 0 || price > 100000) return [];
       const months = Number(p.months); const days = Number(p.days);
       const unit = bi(p.unit, 60), note = bi(p.note, 200);
-      return [{ id: p.id, label, price: Math.round(price * 100) / 100, ...(unit && (unit[0] || unit[1]) ? { unit } : {}), ...(Number.isInteger(months) && months >= 1 && months <= 24 ? { months } : {}), ...(Number.isInteger(days) && days >= 1 && days <= 60 ? { days } : {}), ...(note && (note[0] || note[1]) ? { note } : {}), ...(p.example ? { example: true } : {}), ...(p.popular ? { popular: true } : {}) }];
+      return [{ id: p.id, label, price: Math.round(price * 100) / 100, ...(unit && (unit[0] || unit[1]) ? { unit } : {}), ...(Number.isInteger(months) && months >= 1 && months <= 24 ? { months } : {}), ...(Number.isInteger(days) && days >= 1 && days <= 60 ? { days } : {}), ...(note && (note[0] || note[1]) ? { note } : {}), ...(p.example ? { example: true } : {}), ...(p.popular ? { popular: true } : {}), ...(cleanOffer(p.offer) ? { offer: cleanOffer(p.offer) } : {}), ...(p.offerOnly ? { offerOnly: true } : {}) }];
     }) : [];
     return [{ id: c.id, name, audience, ...(isStr(c.service, 40) && c.service ? { service: c.service } : {}), ...(c.for === 'men' || c.for === 'women' ? { for: c.for as 'men' | 'women' } : {}), includes: biList(c.includes, 12) ?? [], plans }];
   });
@@ -204,4 +210,11 @@ export const useSchedule = () => {
 export const useService = <T extends Service>(s: T) => { const o = useOverrides(); return useMemo(() => applyService(s, o), [s, o]); };
 
 export const plansOf = (o: Overrides): PlanCategory[] => o.plans ?? planCategories;
-export const usePlans = () => { const o = useOverrides(); return useMemo(() => plansOf(o), [o]); };
+/** Today in Irbid, '' on the server and in the first render. */
+export const useToday = () => useSyncExternalStore(subDay, () => ammanToday(), () => '');
+/** Plans with the prices that hold today (offers applied until their last day). */
+export const usePlans = () => { const o = useOverrides(); const today = useToday(); return useMemo(() => livePlans(plansOf(o), today), [o, today]); };
+/** Every plan ever offered on the site, to name a member's plan after its offer has ended. */
+export const useAllPlans = () => { const o = useOverrides(); return useMemo(() => plansOf(o), [o]); };
+/** The bar at the top: the admin's own, or the club's current campaign until its last day. */
+export const useAnnouncement = (): Announcement | undefined => { const o = useOverrides(); const today = useToday(); return o.announcement ?? (today && today <= campaign.until ? { on: true, text: campaign.text, href: campaign.href } : undefined); };

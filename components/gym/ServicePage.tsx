@@ -11,6 +11,7 @@ import { useGymLanguage } from './SiteShell';
 import type { Bi, Service, ServiceIcon, TimelineTag } from '@/lib/services';
 import type { ServiceCard, ServicePost, ServiceMedia } from '@/lib/service-data';
 import { usePlans, useOverrides, useSchedule, useService, useSiteInfo } from '@/lib/admin/overrides';
+import { liveSource } from '@/lib/post-links';
 import './service-page.css';
 
 export const serviceIcons: Record<ServiceIcon, ComponentType<{ size?: number; strokeWidth?: number }>> = {
@@ -143,7 +144,7 @@ export default function ServicePage({ service: published, posts, related, childr
   const videos = useMemo(() => posts.filter((p) => p.media.some((m) => m.kind === 'video') || p.kind === 'video'), [posts]);
   const gallery = useMemo<GalleryItem[]>(() => posts.flatMap((post) => post.media.filter((m) => m.kind === 'image').map((media, index) => ({ post, media, index }))), [posts]);
   const timeline = useMemo(() => (service.timeline ?? []).filter((i) => tag === 'all' || i.tag === tag), [service.timeline, tag]);
-  const currentOffers = useMemo(() => isOffers && today ? (service.timeline ?? []).filter((i) => i.tag === 'offer' && daysSince(i.date, today) <= OFFER_DAYS) : [], [isOffers, today, service.timeline]);
+  const currentOffers = useMemo(() => isOffers && today ? (service.timeline ?? []).filter((i) => i.tag === 'offer' && (i.until ? today <= i.until : daysSince(i.date, today) <= OFFER_DAYS)) : [], [isOffers, today, service.timeline]);
   const recent = timeline.slice(0, RECENT_ITEMS);
   const archive = timeline.slice(RECENT_ITEMS);
   const tab = videos.length === 0 ? 'photo' : gallery.length === 0 ? 'video' : mediaTab;
@@ -186,13 +187,13 @@ export default function ServicePage({ service: published, posts, related, childr
               <h3><Tag size={16} />{t('Today’s offer', 'عرض اليوم')}</h3>
               {currentOffers.length > 0 ? (
                 <dl>{currentOffers.map((o, k) => (
-                  <div key={k}><dt>{L(o.title)}</dt>{o.text && <dd>{L(o.text)}</dd>}<small>{t('Published', 'منشور')} · {fmt(o.date)} · <a href={o.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></small></div>
+                  <div key={k} className={o.image ? 'has-poster' : ''}>{o.image && <a className="sp-offer-poster" href={o.source || undefined} target="_blank" rel="noopener noreferrer"><img src={`/images/thumbs/${o.image}.webp`} alt={L(o.title)} loading="lazy" /></a>}<dt>{L(o.title)}</dt>{o.text && <dd>{L(o.text)}</dd>}{o.until && <dd className="sp-offer-until">{t('Last day:', 'آخر يوم:')} {fmt(o.until)}</dd>}<small>{t('Published', 'منشور')} · {fmt(o.date)}{liveSource(o.source) && <> · <a href={o.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></>}</small></div>
                 ))}</dl>
               ) : (
                 <p className="sp-today-none">{t('There’s no offer on the club’s page right now. Ask the team — there may be one today.', 'لا يوجد عرض منشور حالياً. اسأل الفريق، فقد يكون هناك عرض اليوم.')}</p>
               )}
               <div className="sp-today-actions">
-                <a className="sp-btn sp-btn-red" href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(lang === 'ar' ? 'مرحباً، هل يوجد عرض على الاشتراكات اليوم؟' : 'Hello, is there an offer on memberships today?')}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} />{t('Ask on WhatsApp', 'اسأل على واتساب')}</a>
+                {currentOffers.length > 0 && <a className="sp-btn sp-btn-red" href="/prices">{t('Choose a plan', 'اختر اشتراكك')}<ArrowUpRight size={15} /></a>}<a className={currentOffers.length > 0 ? 'sp-btn' : 'sp-btn sp-btn-red'} href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(lang === 'ar' ? 'مرحباً، هل يوجد عرض على الاشتراكات اليوم؟' : 'Hello, is there an offer on memberships today?')}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} />{t('Ask on WhatsApp', 'اسأل على واتساب')}</a>
                 <a className="sp-btn" href={`tel:${phone.tel}`}><Phone size={15} /><span dir="ltr">{phone.display}</span></a>
               </div>
             </div>
@@ -203,7 +204,7 @@ export default function ServicePage({ service: published, posts, related, childr
                 <div key={k} className={f.past ? 'is-past' : ''}>
                   <dt>{L(f.label)}</dt>
                   <dd>{L(f.value)}</dd>
-                  <small>{f.past ? t('Past post', 'منشور سابق') : t('Published', 'منشور')} · {fmt(f.date)} · <a href={f.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></small>
+                  <small>{f.past ? t('Past post', 'منشور سابق') : t('Published', 'منشور')} · {fmt(f.date)}{liveSource(f.source) && <> · <a href={f.source} target="_blank" rel="noopener noreferrer">{t('source', 'المصدر')}</a></>}</small>
                 </div>))}</dl>
               <p className="sp-note">{t('Prices and times can change. Past offers are for reference only — call the club to confirm.', 'قد تتغير الأسعار والأوقات. العروض السابقة للاطلاع فقط — اتصل بالنادي للتأكد.')}</p>
             </div>
@@ -213,7 +214,7 @@ export default function ServicePage({ service: published, posts, related, childr
 
       {service.menu && (
         <section className="sp-section sp-paper" id="menu"><div className="sp-container">
-          <div className="sp-head"><div><span className="sp-eyebrow">{t('MENU', 'المنيو')}</span><h2>{t('The Hydro Rest menu', 'منيو هايدرو ريست')}</h2></div><a className="sp-link" href={service.menu.source} target="_blank" rel="noopener noreferrer">{t('Original menu on Instagram', 'المنيو الأصلي على إنستغرام')}<ArrowUpRight size={14} /></a></div>
+          <div className="sp-head"><div><span className="sp-eyebrow">{t('MENU', 'المنيو')}</span><h2>{t('The Hydro Rest menu', 'منيو هايدرو ريست')}</h2></div>{liveSource(service.menu.source) && <a className="sp-link" href={service.menu.source} target="_blank" rel="noopener noreferrer">{t('Original menu on Instagram', 'المنيو الأصلي على إنستغرام')}<ArrowUpRight size={14} /></a>}</div>
           <div className="sp-chips sp-menu-tabs" role="tablist" aria-label={t('Menu sections', 'أقسام المنيو')}>{service.menu.sections.map((sec, k) => <button key={k} role="tab" aria-selected={menuTab === k} className={menuTab === k ? 'is-on' : ''} onClick={() => setMenuTab(k)}>{L(sec.title)}</button>)}</div>
           <ul className="sp-menu" role="tabpanel">{service.menu.sections[menuTab]?.items.map((it, k) => (
             <li key={k}><div><b>{L(it.name)}</b>{it.desc && <p>{L(it.desc)}</p>}</div>
@@ -233,7 +234,7 @@ export default function ServicePage({ service: published, posts, related, childr
               <time dateTime={item.date}>{fmt(item.date)}</time>
               <div className="sp-tl-card">
                 {item.image && <a href={item.source} target="_blank" rel="noopener noreferrer" className="sp-tl-img"><img src={`/images/thumbs/${item.image}.webp`} alt="" loading="lazy" /></a>}
-                <div><span className={`sp-tag is-${item.tag}`}>{L(tagLabels[item.tag])}</span><h3>{L(item.title)}</h3>{item.text && <p>{L(item.text)}</p>}<a href={item.source} target="_blank" rel="noopener noreferrer" className="sp-link">{t('See the post', 'شاهد المنشور')}<ArrowUpRight size={13} /></a></div>
+                <div><span className={`sp-tag is-${item.tag}`}>{L(tagLabels[item.tag])}</span>{item.until && today && <span className="sp-tl-until">{today <= item.until ? `${t('until', 'حتى')} ${fmt(item.until)}` : `${t('ended', 'انتهى')} ${fmt(item.until)}`}</span>}<h3>{L(item.title)}</h3>{item.text && <p>{L(item.text)}</p>}{liveSource(item.source) && <a href={item.source} target="_blank" rel="noopener noreferrer" className="sp-link">{t('See the post', 'شاهد المنشور')}<ArrowUpRight size={13} /></a>}</div>
               </div>
             </li>))}</ol>
           {archive.length > 0 && <>
@@ -243,7 +244,7 @@ export default function ServicePage({ service: published, posts, related, childr
               <time dateTime={item.date}>{fmt(item.date)}</time>
               <div className="sp-tl-card">
                 {item.image && <a href={item.source} target="_blank" rel="noopener noreferrer" className="sp-tl-img"><img src={`/images/thumbs/${item.image}.webp`} alt="" loading="lazy" /></a>}
-                <div><span className={`sp-tag is-${item.tag}`}>{L(tagLabels[item.tag])}</span><h3>{L(item.title)}</h3>{item.text && <p>{L(item.text)}</p>}<a href={item.source} target="_blank" rel="noopener noreferrer" className="sp-link">{t('See the post', 'شاهد المنشور')}<ArrowUpRight size={13} /></a></div>
+                <div><span className={`sp-tag is-${item.tag}`}>{L(tagLabels[item.tag])}</span>{item.until && today && <span className="sp-tl-until">{today <= item.until ? `${t('until', 'حتى')} ${fmt(item.until)}` : `${t('ended', 'انتهى')} ${fmt(item.until)}`}</span>}<h3>{L(item.title)}</h3>{item.text && <p>{L(item.text)}</p>}{liveSource(item.source) && <a href={item.source} target="_blank" rel="noopener noreferrer" className="sp-link">{t('See the post', 'شاهد المنشور')}<ArrowUpRight size={13} /></a>}</div>
               </div>
             </li>))}</ol>}
           </>}
@@ -260,7 +261,7 @@ export default function ServicePage({ service: published, posts, related, childr
       {service.coaches && service.coaches.length > 0 && (
         <section className="sp-section sp-paper"><div className="sp-container">
           <div className="sp-head"><div><span className="sp-eyebrow">{t('THE TEAM', 'الفريق')}</span><h2>{t('Coaches', 'المدربون')}</h2></div><a className="sp-link" href="/coaches">{t('All coaches', 'كل المدربين')}<ArrowUpRight size={14} /></a></div>
-          <ul className="sp-coaches">{service.coaches.map((c, k) => <li key={k}><span className="sp-avatar">{L(c.name).replace(/^(Captain|Coach|الكابتن|كوتش)\s+/, '').charAt(0)}</span><div><b>{L(c.name)}</b><small>{L(c.role)}</small></div><a href={c.source} target="_blank" rel="noopener noreferrer" aria-label={t('Source', 'المصدر')}><ArrowUpRight size={14} /></a></li>)}</ul>
+          <ul className="sp-coaches">{service.coaches.map((c, k) => <li key={k}><span className="sp-avatar">{L(c.name).replace(/^(Captain|Coach|الكابتن|كوتش)\s+/, '').charAt(0)}</span><div><b>{L(c.name)}</b><small>{L(c.role)}</small></div>{liveSource(c.source) && <a href={c.source} target="_blank" rel="noopener noreferrer" aria-label={t('Source', 'المصدر')}><ArrowUpRight size={14} /></a>}</li>)}</ul>
           <p className="sp-note">{t('Names as published by the club. Ask the team about each coach’s specialities.', 'الأسماء كما نشرها النادي. اسأل الفريق عن تخصص كل مدرب.')}</p>
         </div></section>
       )}

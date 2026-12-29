@@ -2,6 +2,7 @@
 import { ArrowUpRight, Briefcase, CalendarDays, MessageCircle, UserRound } from 'lucide-react';
 import { useGymLanguage } from './SiteShell';
 import { useSchedule, useSiteInfo } from '@/lib/admin/overrides';
+import { scheduleSource } from '@/lib/schedule';
 import { PersonalTrainingIntro } from './TrainingExperience';
 import './service-page.css';
 import './feature-pages.css';
@@ -10,13 +11,13 @@ const ig = (c: string) => `https://www.instagram.com/p/${c}/`;
 type Coach = { key: string; en: string; ar: string; roleEn: string; roleAr: string; tags: [string, string][]; source: string; guest?: boolean };
 
 const team: Coach[] = [
-  ...['FARAH|فرح', 'SARA|سارة', 'KATIE|كاتي', 'LESYA|ليسيا', 'ABEER|عبير', 'MARWA|مروى', 'SVITLANA|سفيتلانا'].map((n) => {
+  ...['FARAH|فرح', 'SARA|سارة', 'KATIE|كاتي', 'ABEER|عبير', 'MARWA|مروى', 'SVITLANA|سفيتلانا'].map((n) => {
     const [key, ar] = n.split('|');
     const extra: Record<string, [string, string][]> = { MARWA: [['Aqua aerobics', 'أكوا إيروبيك'], ['Pilates', 'بيلاتس']], ABEER: [['Belly dance (outdoor)', 'رقص شرقي (خارجي)']], SVITLANA: [['Yoga (outdoor)', 'يوغا (خارجي)']], FARAH: [['Zumba (outdoor)', 'زومبا (خارجي)']] };
-    return { key, en: key.charAt(0) + key.slice(1).toLowerCase(), ar, roleEn: 'Group classes · women’s timetable', roleAr: 'الحصص الجماعية · جدول السيدات', tags: extra[key] ?? [], source: ig('DfZrJukouow') };
+    return { key, en: key.charAt(0) + key.slice(1).toLowerCase(), ar, roleEn: 'Group classes · women’s timetable', roleAr: 'الحصص الجماعية · جدول السيدات', tags: extra[key] ?? [], source: scheduleSource };
   }),
-  { key: 'YAZID', en: 'Captain Yazid Abu Laila', ar: 'الكابتن يزيد أبو ليلى', roleEn: 'Joined the coaching team in December 2025', roleAr: 'انضم إلى فريق التدريب في ديسمبر 2025', tags: [], source: ig('DS7NMeoCI0n') },
-  { key: 'MAHMOUD', en: 'Captain Mahmoud Al-Kawamleh', ar: 'الكابتن محمود الكواملة', roleEn: 'Joined the coaching team in December 2025', roleAr: 'انضم إلى فريق التدريب في ديسمبر 2025', tags: [], source: ig('DS7NMeoCI0n') },
+  { key: 'YAZID', en: 'Captain Yazid Abu Laila', ar: 'الكابتن يزيد أبو ليلى', roleEn: 'Joined the coaching team in December 2025', roleAr: 'انضم إلى فريق التدريب في ديسمبر 2025', tags: [], source: '' },
+  { key: 'MAHMOUD', en: 'Captain Mahmoud Al-Kawamleh', ar: 'الكابتن محمود الكواملة', roleEn: 'Joined the coaching team in December 2025', roleAr: 'انضم إلى فريق التدريب في ديسمبر 2025', tags: [], source: '' },
 ];
 const guests: Coach[] = [
   { key: 'MOHAMMAD', en: 'Coach Mohammad Al-Talawi', ar: 'الكوتش محمد التلاوي', roleEn: 'Jordanian national boxing team — led a kids’ boxing day (Sep 2026)', roleAr: 'لاعب المنتخب الوطني للملاكمة — قاد يوم بوكسينج للأطفال (سبتمبر 2026)', tags: [['Boxing', 'بوكسينج']], source: ig('Ddt1NIhsgq4'), guest: true },
@@ -40,7 +41,7 @@ export default function CoachesPage() {
           {classes.length > 0 && <p className="fc-count"><CalendarDays size={13} />{classes.length} {t('classes this week', 'حصص هذا الأسبوع')}</p>}
           <div className="fc-coach-actions">
             {!c.guest && <a href={`/join?kind=training&interest=${encodeURIComponent('Coach ' + c.en)}`}>{t('Ask to train with', 'اطلب التدريب مع')} {lang === 'ar' ? c.ar.split(' ').slice(-2).join(' ') : c.en.split(' ').slice(-1)[0]}<ArrowUpRight size={13} /></a>}
-            <a href={c.source} target="_blank" rel="noopener noreferrer" className="is-muted">{t('Source post', 'المنشور المصدر')}</a>
+            {c.source && <a href={c.source} target="_blank" rel="noopener noreferrer" className="is-muted">{t('Source post', 'المنشور المصدر')}</a>}
           </div>
         </div>
       </li>

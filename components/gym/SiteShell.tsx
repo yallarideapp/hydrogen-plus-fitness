@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useEffect,useLayoutEffect,useState,useSyncExternalStore,type CSSProperties,type ReactNode} from 'react';
 import {isPreviewHost} from '@/lib/preview-api';
-import {pickText,siteInfoOf,useOverrides} from '@/lib/admin/overrides';
+import {pickText,siteInfoOf,useAnnouncement,useOverrides} from '@/lib/admin/overrides';
 import PhotoSwapper from './PhotoSwapper';
 import {Activity,ArrowUpRight,Moon,Sun,CalendarDays,Dumbbell,LayoutGrid,MapPin,Menu,MessageCircle,Phone,Tag,UserRound,X} from 'lucide-react';
 import {trademarkNotice,type Lang} from '@/lib/legal';
@@ -14,7 +14,7 @@ export const useGymLanguage=()=>useContext(LanguageContext);
 export function useWords<W extends {en:Record<string,unknown>;ar:Record<string,unknown>}>(words:W):W['en']{const {lang}=useGymLanguage();const o=useOverrides();const out:Record<string,unknown>={};for(const k of Object.keys(words.en)){const en=words.en[k],ar=words.ar[k];out[k]=typeof en==='string'&&typeof ar==='string'?pickText(o,lang,en,ar):(lang==='ar'?ar:en)}return out as W['en']}
 const noSub=()=>()=>{};
 export default function SiteShell({children,active='home'}:{children:ReactNode;active?:string}){
- const [lang,setLanguage]=useState<Lang>('en');const [tapIndex,setTapIndex]=useState<number|null>(null);const [contactOpen,setContactOpen]=useState(false);const [menu,setMenu]=useState(false);const [menuTop,setMenuTop]=useState(0);const o=useOverrides();const t=(en:string,ar:string)=>pickText(o,lang,en,ar);const {contact}=siteInfoOf(o);const p0=contact.phones[0],p1=contact.phones[1];const an=o.announcement;const pageIndex=active==='classes'?0:active==='calculators'?1:active==='prices'||active==='offers'||active==='memberships'?2:active==='member'?3:active==='contact'?4:-1;const dockIndex=contactOpen?4:tapIndex??pageIndex;const edited=Object.keys(o).some(k=>k!=='savedAt');const previewHost=useSyncExternalStore(noSub,isPreviewHost,()=>false);
+ const [lang,setLanguage]=useState<Lang>('en');const [tapIndex,setTapIndex]=useState<number|null>(null);const [contactOpen,setContactOpen]=useState(false);const [menu,setMenu]=useState(false);const [menuTop,setMenuTop]=useState(0);const o=useOverrides();const t=(en:string,ar:string)=>pickText(o,lang,en,ar);const {contact}=siteInfoOf(o);const p0=contact.phones[0],p1=contact.phones[1];const an=useAnnouncement();const pageIndex=active==='classes'?0:active==='calculators'?1:active==='prices'||active==='offers'||active==='memberships'?2:active==='member'?3:active==='contact'?4:-1;const dockIndex=contactOpen?4:tapIndex??pageIndex;const edited=Object.keys(o).some(k=>k!=='savedAt');const previewHost=useSyncExternalStore(noSub,isPreviewHost,()=>false);
  const setLang=(next:Lang)=>{setLanguage(next);try{localStorage.setItem('hp-language',next)}catch{}};
  useEffect(()=>{try{if(localStorage.getItem('hp-language')==='ar')setLanguage('ar')}catch{}},[]);
  useEffect(()=>{const d=document.documentElement;d.lang=lang;d.dir=lang==='ar'?'rtl':'ltr';let stored:string|null=null;try{stored=localStorage.getItem('hp-language')}catch{}if(lang==='ar'||stored!=='ar')d.classList.remove('hp-ar-pending')},[lang]);

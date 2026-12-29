@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, BadgeCheck, Banknote, CalendarDays, Check, CircleAlert, Clock3, Copy, MessageCircle, Phone, Smartphone, Sparkles, Tag, X } from 'lucide-react';
 import { useGymLanguage } from './SiteShell';
-import { usePlans, useSiteInfo } from '@/lib/admin/overrides';
+import { useAllPlans, usePlans, useSiteInfo } from '@/lib/admin/overrides';
+import { fmtDate } from '@/lib/fmt-date';
 import { isPreviewHost } from '@/lib/preview-api';
 import { MEMBER_EVENT, memberChanged } from '@/lib/member-events';
 import type { Plan, PlanCategory } from '@/lib/plans';
@@ -77,7 +78,7 @@ export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClo
         <button type="button" className="pl-dialog-x" aria-label={t('Close', 'إغلاق')} onClick={() => ref.current?.close()}><X size={18} /></button>
         <span className="pl-kicker">{L(cat.name)}</span>
         <h2 id="pl-dialog-title">{L(plan.label)}</h2>
-        <p className="pl-dialog-price"><b>{fmtJD(plan.price, lang)}</b>{plan.unit && <span>{L(plan.unit)}</span>}{plan.example && <em>{t('Example price — the team confirms it with you', 'سعر تقريبي — يؤكده الفريق معك')}</em>}</p>
+        <p className="pl-dialog-price"><b>{fmtJD(plan.price, lang)}</b>{plan.was && <s>{fmtJD(plan.was, lang)}</s>}{plan.unit && <span>{L(plan.unit)}</span>}{plan.until && <span>{t('Offer until', 'عرض حتى')} {fmtDate(plan.until, lang)}</span>}{plan.example && <em>{t('Example price — the team confirms it with you', 'سعر تقريبي — يؤكده الفريق معك')}</em>}</p>
         {state.done ? (
           <div className="pl-done">
             <BadgeCheck size={34} />
@@ -118,6 +119,18 @@ export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClo
   );
 }
 
+// ---------------------------------------------------------------- the running offer, over the cards it applies to
+function OfferLine({ cat, both }: { cat: PlanCategory; both?: boolean }) {
+  const { t, lang } = useGymLanguage();
+  const on = cat.plans.find((p) => p.until);
+  if (!on?.until) return null;
+  const left = daysBetween(todayAmman(), on.until);
+  const src = on.offer?.source;
+  return (
+    <p className="pl-offer-line"><Tag size={17} /><span><b>{t('Offer prices until', 'أسعار العرض حتى')} {fmtDate(on.until, lang)}</b>{' · '}{left === 0 ? t('last day', 'اليوم الأخير') : left === 1 ? t('1 day left', 'بقي يوم واحد') : left === 2 ? t('2 days left', 'بقي يومان') : lang === 'ar' ? `بقي ${left} ${left <= 10 ? 'أيام' : 'يوماً'}` : `${left} days left`}{both && <>{' · '}{t('men’s and ladies’ gym', 'لجيم الرجال ونادي السيدات')}</>}</span>{src && <a href={src} target="_blank" rel="noopener noreferrer">{t('See the post', 'شاهد المنشور')}<ArrowUpRight size={14} /></a>}</p>
+  );
+}
+
 // ---------------------------------------------------------------- plan card
 function PlanCard({ cat, plan, onChoose }: { cat: PlanCategory; plan: Plan; onChoose: () => void }) {
   const { t, lang } = useGymLanguage();
@@ -126,10 +139,10 @@ function PlanCard({ cat, plan, onChoose }: { cat: PlanCategory; plan: Plan; onCh
   const L = (b: Bi) => t(b[0], b[1]);
   const pm = perMonth(cat, plan);
   return (
-    <article className={`pl-card${plan.popular ? ' is-popular' : ''}`}>
-      {plan.popular && <span className="pl-badge"><Sparkles size={13} />{t('Most popular', 'الأكثر طلباً')}</span>}
+    <article className={`pl-card${plan.popular ? ' is-popular' : ''}${plan.until ? ' is-offer' : ''}`}>
+      {plan.until ? <span className="pl-badge"><Tag size={12} />{plan.popular ? t('Offer · most popular', 'عرض · الأكثر طلباً') : t('Offer', 'عرض')}</span> : plan.popular && <span className="pl-badge"><Sparkles size={13} />{t('Most popular', 'الأكثر طلباً')}</span>}
       <h3 className="pl-plan-name">{L(plan.label)}</h3>
-      <p className="pl-price"><b>{fmtJD(plan.price, lang)}</b>{plan.example && <sup title={t('Example price', 'سعر تقريبي')}>*</sup>}</p>
+      <p className="pl-price"><b>{fmtJD(plan.price, lang)}</b>{plan.was && <s title={t('Usual price', 'السعر المعتاد')}>{fmtJD(plan.was, lang)}</s>}{plan.example && <sup title={t('Example price', 'سعر تقريبي')}>*</sup>}</p>
       <p className="pl-sub">{plan.unit ? L(plan.unit) : pm ? `${t('≈', '≈')} ${fmtJD(pm.each, lang)} ${t('a month', 'بالشهر')}` : plan.months === 1 ? t('one month', 'لمدة شهر') : ' '}</p>
       {pm && pm.save > 0 ? <p className="pl-save">{t('Save', 'وفّر')} {fmtJD(pm.save, lang)}</p> : plan.note ? <p className="pl-note">{L(plan.note)}</p> : <p className="pl-note">&nbsp;</p>}
       <button type="button" className={`pl-choose${plan.popular ? ' is-red' : ''}`} onClick={onChoose}>{t('Choose', 'اختر')}<ArrowUpRight size={16} /></button>
@@ -206,6 +219,7 @@ export function PricesPage() {
             <div><h2>{L(cat.name)}{cat.for && <span className={`pl-for pl-for-${cat.for}`}>{cat.for === 'women' ? t('Ladies only', 'للسيدات فقط') : t('Men only', 'للرجال فقط')}</span>}</h2><p>{L(cat.audience)}</p></div>
             {cat.service && <a href={cat.service === 'gym' ? '/services/gym' : `/services/${cat.service}`} className="pl-more">{t('About this service', 'عن هذه الخدمة')}<ArrowUpRight size={15} /></a>}
           </div>
+          <OfferLine cat={cat} />
           {cat.includes.length > 0 && <ul className="pl-includes">{cat.includes.map((x, i) => <li key={i}><Check size={15} />{L(x)}</li>)}</ul>}
           <div className="pl-grid">{cat.plans.map((p) => <PlanCard key={p.id} cat={cat} plan={p} onChoose={() => setChoice({ cat, plan: p })} />)}</div>
           {cat.plans.some((p) => p.example) && <p className="pl-note"><sup>*</sup> {t('Example price — the team confirms the exact price when they call you.', 'سعر تقريبي — يؤكد الفريق السعر النهائي عند الاتصال بك.')}</p>}
@@ -234,7 +248,8 @@ export function PricesTeaser() {
   return (
     <section className="hp3-container hp3-section pl-teaser">
       <div className="pl-teaser-head"><div><span className="hp3-kicker">{t('PLANS & PRICES', 'الأسعار والاشتراكات')}</span><h2>{t('Simple plans. Clear prices.', 'اشتراكات بسيطة. أسعار واضحة.')}</h2></div><a href="/prices" className="hp3-button hp3-outline">{t('See all prices', 'كل الأسعار')}<ArrowUpRight size={17} /></a></div>
-      <h3 className="pl-teaser-sub">{t(men.name[0], men.name[1])}</h3>
+      <OfferLine cat={men} both />
+      {!men.plans.some((p) => p.until) && <h3 className="pl-teaser-sub">{t(men.name[0], men.name[1])}</h3>}
       <div className="pl-grid">{men.plans.slice(0, 3).map((p) => <PlanCard key={p.id} cat={men} plan={p} onChoose={() => setChoice({ cat: men, plan: p })} />)}</div>
       <div className="pl-teaser-others">{others.map((c) => <a key={c.id} href={`/prices#${c.id}`}><span>{t(c.name[0], c.name[1])}</span><b>{t('from', 'من')} {fmtJD(from(c), lang)}</b><ArrowUpRight size={15} /></a>)}</div>
       <ChooseDialog choice={choice} onClose={() => setChoice(null)} />
@@ -258,6 +273,7 @@ export async function fetchSubscription(): Promise<{ kind: 'ok'; data: { subscri
 export function MyMembership() {
   const { t, lang } = useGymLanguage();
   const cats = usePlans();
+  const all = useAllPlans();
   const preview = useSyncExternalStore(noSub, isPreviewHost, () => false);
   const [data, setData] = useState<{ subscription: Sub | null; history: Sub[] } | null>(null);
   const [error, setError] = useState<'offline' | 'load' | ''>('');
@@ -267,7 +283,7 @@ export function MyMembership() {
   // Also reloads when something else in My training changes (a deleted account record, a request sent elsewhere).
   useEffect(() => { let alive = true; const go = () => { fetchSubscription().then((res) => { if (alive) apply(res); }); }; go(); window.addEventListener(MEMBER_EVENT, go); return () => { alive = false; window.removeEventListener(MEMBER_EVENT, go); }; }, []);
   const fmtDate = (d: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
-  const planLabel = (s: Sub) => { for (const c of cats) for (const p of c.plans) if (`${c.name[0]} · ${p.label[0]}` === s.planName) return `${t(c.name[0], c.name[1])} · ${t(p.label[0], p.label[1])}`; return s.planName; };
+  const planLabel = (s: Sub) => { for (const c of all) for (const p of c.plans) if (`${c.name[0]} · ${p.label[0]}` === s.planName) return `${t(c.name[0], c.name[1])} · ${t(p.label[0], p.label[1])}`; return s.planName; };
   async function act(kind: 'cancel' | 'activate') {
     if (!data?.subscription) return; setBusy(true);
     try { await fetch(kind === 'cancel' ? `/api/subscription?id=${data.subscription.id}` : '/api/subscription', kind === 'cancel' ? { method: 'DELETE' } : { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.subscription.id, action: 'activate-demo' }) }); memberChanged(); }
