@@ -2,6 +2,8 @@
 // Members are signed in as a demo member automatically; everything is kept in this browser's
 // localStorage, so My training, the class planner, goals, the workout studio, enquiry forms and the
 // staff inbox can all be tried. On the live server (Cloudflare / ChatGPT Sites) this never runs.
+import { addDays, addMonths } from './plan-dates';
+
 const KEY = 'hp-preview-data';
 type Rec = Record<string, unknown> & { id: string };
 type Data = { requests: Rec[]; workouts: Rec[]; measurements: Rec[]; sessions: Rec[]; goal: Record<string, unknown> | null; subscriptions: Rec[] };
@@ -37,15 +39,25 @@ function futureDateError(v: unknown) {
   return v >= t && v <= upper.toISOString().slice(0, 10) ? '' : 'Choose a date within the next year.';
 }
 const sessionView = ({ consentedAt: _c, ...s }: Rec) => s;
-const addDays = (date: string, n: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const addMonths = (date: string, months: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + months); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 function activate(sub: Rec) {
   const today = ammanToday();
   const start = typeof sub.startDate === 'string' && sub.startDate > today ? sub.startDate : today;
   sub.status = 'active'; sub.startDate = start; sub.activatedAt = now();
   sub.endDate = typeof sub.months === 'number' && sub.months > 0 ? addMonths(start, sub.months) : typeof sub.days === 'number' && sub.days > 0 ? addDays(start, sub.days - 1) : null;
 }
-const currentSub = (d: Data) => [...d.subscriptions].reverse().find((x) => x.status === 'pending' || (x.status === 'active' && (!x.endDate || String(x.endDate) >= ammanToday()))) ?? null;
+// The plan running today; a renewal that is waiting or starts later is returned beside it as `next`, so it never hides the days left.
+function currentSub(d: Data) {
+  const t = ammanToday(); const latest = [...d.subscriptions].reverse();
+  const live = latest.filter((x) => x.status === 'active' && (!x.endDate || String(x.endDate) >= t));
+  return live.find((x) => String(x.startDate) <= t) ?? live[live.length - 1] ?? latest.find((x) => x.status === 'pending') ?? null;
+}
+function nextSub(d: Data, current: Rec | null) {
+  if (current?.status !== 'active') return null;
+  const t = ammanToday();
+  return [...d.subscriptions].reverse().find((x) => x.id !== current.id && (x.status === 'pending' || (x.status === 'active' && String(x.startDate) > t))) ?? null;
+}
+// Name and phone from the last plan request, so a renewal doesn't ask for them again.
+function lastContact(d: Data) { const r = [...d.requests].reverse().find((x) => x.subscriptionId && x.name && x.phone); return r ? { name: r.name, phone: r.phone } : null; }
 
 async function handle(method: string, url: URL, body: Record<string, unknown>): Promise<Response> {
   const d = read();
@@ -118,20 +130,25 @@ async function handle(method: string, url: URL, body: Record<string, unknown>): 
       }
       break;
     case 'subscription':
-      if (method === 'GET') return json({ subscription: currentSub(d), history: [...d.subscriptions].reverse() });
+      if (method === 'GET') { const cur = currentSub(d); return json({ subscription: cur, next: nextSub(d, cur), contact: lastContact(d), history: [...d.subscriptions].reverse() }); }
       if (method === 'POST') {
         if (body.consent !== true) return fail(CONSENT);
         if (!str(body.planId) || !str(body.planName)) return fail('Choose a plan first.');
         const price = Number(body.price); if (!Number.isFinite(price) || price < 0) return fail('This plan has no valid price.');
         if (str(body.name).length < 2) return fail('Please enter your full name.');
         const phone = str(body.phone); if (!/^[+()\d\s-]+$/.test(phone) || phone.replace(/\D/g, '').length < 7) return fail('Please enter a valid phone number.');
-        const e = futureDateError(body.startDate); if (e) return fail(e);
+        const renewal = body.renewal === true;
+        // A renewal starts the day after the running plan of the same kind ends, however far away that is.
+        const running = renewal ? currentSub(d) : null;
+        const after = running?.status === 'active' && running.endDate && running.categoryName === str(body.categoryName) ? addDays(String(running.endDate), 1) : '';
+        if (after && validDate(body.startDate) && body.startDate < after) body.startDate = after;
+        const e = after && body.startDate === after ? '' : futureDateError(body.startDate); if (e) return fail(e);
         const open = d.subscriptions.find((x) => x.status === 'pending'); if (open) open.status = 'replaced';
         const rid = uuid(); const reference = `HP-${rid.slice(0, 8).toUpperCase()}${rid.slice(-4).toUpperCase()}`; const at = now();
         const months = Number(body.months); const days = Number(body.days);
-        const sub: Rec = { id: uuid(), reference, planId: str(body.planId), planName: str(body.planName).slice(0, 160), categoryName: str(body.categoryName).slice(0, 120), price, months: Number.isInteger(months) && months > 0 ? months : null, days: Number.isInteger(days) && days > 0 ? days : null, payment: body.payment === 'cliq' ? 'cliq' : 'cash', startDate: body.startDate, endDate: null, status: 'pending', example: !!body.example, createdAt: at };
+        const sub: Rec = { id: uuid(), reference, planId: str(body.planId), planName: str(body.planName).slice(0, 160), categoryName: str(body.categoryName).slice(0, 120), price, months: Number.isInteger(months) && months > 0 ? months : null, days: Number.isInteger(days) && days > 0 ? days : null, payment: body.payment === 'cliq' ? 'cliq' : 'cash', startDate: body.startDate, endDate: null, status: 'pending', renewal, example: !!body.example, createdAt: at };
         d.subscriptions.push(sub);
-        d.requests.push({ id: rid, reference, userId: 'preview', subscriptionId: sub.id, kind: 'membership', name: str(body.name).slice(0, 100), phone: phone.replace(/[^\d+]/g, ''), email: null, interest: `${sub.planName} · ${price} JD`.slice(0, 160), preferredDate: body.startDate, message: `Payment: ${sub.payment === 'cliq' ? 'CliQ' : 'cash at the club'}`, status: 'pending', consentedAt: at, createdAt: at });
+        d.requests.push({ id: rid, reference, userId: 'preview', subscriptionId: sub.id, kind: 'membership', name: str(body.name).slice(0, 100), phone: phone.replace(/[^\d+]/g, ''), email: null, interest: `${renewal ? 'Renewal: ' : ''}${sub.planName} · ${price} JD`.slice(0, 160), preferredDate: body.startDate, message: `Payment: ${sub.payment === 'cliq' ? 'CliQ' : 'cash at the club'}`, status: 'pending', consentedAt: at, createdAt: at });
         write(d); return json({ subscription: sub, reference }, 201);
       }
       if (method === 'PATCH') { const sub = d.subscriptions.find((x) => x.id === body.id); if (!sub) return fail('Subscription not found.', 404); if (body.action === 'activate-demo' && sub.status === 'pending') { activate(sub); const r = d.requests.find((x) => x.subscriptionId === sub.id); if (r) r.status = 'confirmed'; } write(d); return json({ subscription: sub }); }

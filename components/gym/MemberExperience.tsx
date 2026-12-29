@@ -8,7 +8,7 @@
 // ?tab=goals) still land on the right spot.
 
 import {useCallback,useEffect,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
-import {ArrowUpRight,BadgeCheck,CalendarDays,CalendarX,Check,ChevronDown,Clock3,Dumbbell,Goal,LoaderCircle,Scale,Timer,UserRound} from 'lucide-react';
+import {ArrowUpRight,BadgeCheck,CalendarDays,CalendarX,Check,ChevronDown,Clock3,Dumbbell,Goal,LoaderCircle,RefreshCw,Scale,Timer,UserRound} from 'lucide-react';
 import WorkoutStudio from './WorkoutStudio';
 import {useGymLanguage} from './SiteShell';
 import {WorkoutLog,WeightLog,RequestList,DataControls,ammanToday,arCount,fmtDate,fmtNum,weekStartOf,type MemberData} from './MemberArea';
@@ -25,7 +25,7 @@ type SavedGoal={focus:string;weeklyTarget:number};
 type TabId='membership'|'workouts'|'body';
 type MoreId='studio'|'plan'|'goals';
 type Member={status:'loading'|'ready'|'signedOut'|'error';data:MemberData|null};
-type Subs={kind:'loading'|'offline'|'load'}|{kind:'ok';subscription:Sub|null;history:Sub[]};
+type Subs={kind:'loading'|'offline'|'load'}|{kind:'ok';subscription:Sub|null;next:Sub|null;history:Sub[]};
 
 const TABS:[TabId,string,string,typeof Scale][]=[['membership','Membership','اشتراكي',BadgeCheck],['workouts','Workouts','تماريني',Dumbbell],['body','Body','جسمي',Scale]];
 // Where each link lands, including the names the five old tabs had.
@@ -40,17 +40,17 @@ export default function MemberExperience(){
  const [sessions,setSessions]=useState<Session[]>([]);const [planState,setPlanState]=useState<'loading'|'ready'|'guest'|'error'>('loading');
  const [goal,setGoal]=useState<SavedGoal|null>(null);
  const [open,setOpen]=useState<Record<MoreId,boolean>>({studio:false,plan:false,goals:false});const [built,setBuilt]=useState<MoreId[]>([]);
- const jump=useRef<string>('');
+ const jump=useRef<string>('');const [renewAsk,setRenewAsk]=useState(0);// each press on «جدّد الاشتراك» (or ?renew=1) opens the renewal part
 
  const loadMember=useCallback(async()=>{try{const r=await fetch('/api/member',{cache:'no-store'});if(r.status===401){setMember({status:'signedOut',data:null});return}if(!r.ok)throw new Error();const p=await r.json() as MemberData;if(!p.user){setMember({status:'signedOut',data:null});return}setMember({status:'ready',data:{user:p.user,workouts:p.workouts??[],measurements:p.measurements??[],requests:p.requests??[]}})}catch{setMember(m=>m.data?m:{status:'error',data:null})}},[]);
- const loadSubs=useCallback(async()=>{const r=await fetchSubscription();setSubs(r.kind==='ok'?{kind:'ok',subscription:r.data.subscription,history:r.data.history??[]}:{kind:r.kind})},[]);
+ const loadSubs=useCallback(async()=>{const r=await fetchSubscription();setSubs(r.kind==='ok'?{kind:'ok',subscription:r.data.subscription,next:r.data.next??null,history:r.data.history??[]}:{kind:r.kind})},[]);
  const loadPlan=useCallback(async()=>{try{const r=await fetch('/api/planner',{cache:'no-store'});if(r.status===401){setPlanState('guest');return}if(!r.ok)throw new Error();const d=await r.json() as {sessions:Session[]};setSessions(d.sessions??[]);setPlanState('ready')}catch{setPlanState('error')}},[]);
  const loadGoal=useCallback(async()=>{try{const r=await fetch('/api/goals',{cache:'no-store'});if(!r.ok)return;const d=await r.json() as {goal:SavedGoal|null};setGoal(d.goal??null)}catch{/* the goal is only a hint in the head */}},[]);
 
  const show=useCallback((id:TabId,more?:MoreId)=>{setTab(id);setSeen(s=>s.includes(id)?s:[...s,id]);if(more){setOpen(o=>({...o,[more]:true}));setBuilt(b=>b.includes(more)?b:[...b,more]);jump.current=more}},[]);
  useEffect(()=>{
   setToday(ammanToday());
-  const hit=LAND[new URLSearchParams(location.search).get('tab')??'']??LAND[location.hash.slice(1)];if(hit)show(hit[0],hit[1]);
+  const hit=LAND[new URLSearchParams(location.search).get('tab')??'']??LAND[location.hash.slice(1)];if(hit)show(hit[0],hit[1]);if(new URLSearchParams(location.search).get('renew')==='1'){show('membership');setRenewAsk(1)}
   const all=()=>{void loadMember();void loadSubs();void loadPlan();void loadGoal()};all();
   window.addEventListener(MEMBER_EVENT,all);return()=>window.removeEventListener(MEMBER_EVENT,all);
  },[show,loadMember,loadSubs,loadPlan,loadGoal]);
@@ -63,15 +63,14 @@ export default function MemberExperience(){
  function onTabKey(e:KeyboardEvent<HTMLDivElement>){const i=TABS.findIndex(x=>x[0]===tab);const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;const next=e.key==='Home'?0:e.key==='End'?TABS.length-1:step?(i+(lang==='ar'?-step:step)+TABS.length)%TABS.length:-1;if(next<0)return;e.preventDefault();pick(TABS[next][0]);document.getElementById('ac-tab-'+TABS[next][0])?.focus()}
 
  // ---- the head: what the plan says today ----
- const sub=subs.kind==='ok'?subs.subscription:null;const past=subs.kind==='ok'?subs.history:[];
+ const sub=subs.kind==='ok'?subs.subscription:null;const next=subs.kind==='ok'?subs.next:null;const past=subs.kind==='ok'?subs.history:[];
  const planLabel=(s:Sub)=>{for(const c of cats)for(const p of c.plans)if(`${c.name[0]} · ${p.label[0]}`===s.planName)return `${t(c.name[0],c.name[1])} · ${t(p.label[0],p.label[1])}`;return s.planName};
  const day=(d:string)=>fmtDate(d,lang,{day:'numeric',month:'long',year:'numeric'});
  const left=today&&sub?.status==='active'&&sub.endDate?Math.max(0,daysBetween(today,sub.endDate)+1):null;
  const total=sub?.endDate?daysBetween(sub.startDate,sub.endDate)+1:0;
- const soon=left!==null&&left<=7&&!(sub?.days&&!sub?.months);
+ const soon=left!==null&&left<=7&&!(sub?.days&&!sub?.months)&&!next;
  const ended=today&&subs.kind==='ok'&&!sub?past.find(h=>h.status==='active'&&!!h.endDate&&h.endDate<today):undefined;
  const since=past.filter(h=>h.status==='active').map(h=>h.startDate).sort()[0];
- const pricesLink=(s?:Sub|null)=>{const c=s&&cats.find(x=>x.name[0]===s.categoryName);return '/prices'+(c?'#'+c.id:'')};
  const ring=!today||subs.kind!=='ok'?{k:'',n:'—' as ReactNode,l:t('My plan','اشتراكي'),f:0}
   :left!==null?{k:soon?' is-soon':' is-active',n:fmtNum(left,lang),l:lang==='ar'?(left===1?'يوم متبقٍ':left===2?'يومان متبقيان':left<=10?'أيام متبقية':'يوماً متبقياً'):left===1?'day left':'days left',f:total?Math.min(1,left/total):1}
   :sub?.status==='active'?{k:' is-active',n:<Check size={44} strokeWidth={2.4}/>,l:t('Active','فعّال'),f:1}
@@ -81,13 +80,13 @@ export default function MemberExperience(){
  const planLine=!today||subs.kind==='loading'?t('Loading your membership…','جارٍ تحميل اشتراكك…')
   :subs.kind==='offline'?t('Your membership is managed at reception.','اشتراكك يُدار من الاستقبال.')
   :subs.kind==='load'?t('We couldn’t load your membership.','تعذّر تحميل اشتراكك.')
+  :next&&sub?.endDate?(next.status==='pending'?t(`${planLabel(sub)} · until ${day(sub.endDate)}. Your ${next.renewal?'renewal':'new request'} is waiting for payment.`,`${planLabel(sub)} · حتى ${day(sub.endDate)}. ${next.renewal?'طلب التجديد':'طلبك الجديد'} بانتظار الدفع.`):next.renewal&&next.endDate?t(`${planLabel(sub)} · renewed until ${day(next.endDate)}`,`${planLabel(sub)} · جُدّد حتى ${day(next.endDate)}`):t(`${planLabel(sub)} · until ${day(sub.endDate)}`,`${planLabel(sub)} · حتى ${day(sub.endDate)}`))
   :sub?.status==='active'?(sub.endDate?t(`${planLabel(sub)} · until ${day(sub.endDate)}`,`${planLabel(sub)} · حتى ${day(sub.endDate)}`):planLabel(sub))
   :sub?.status==='pending'?t(`${planLabel(sub)} · starts once the club confirms`,`${planLabel(sub)} · يبدأ عند تأكيد النادي`)
   :ended?t(`Your plan ended on ${day(ended.endDate!)}.`,`انتهى اشتراكك في ${day(ended.endDate!)}.`)
   :t('Choose a plan to see how many days you have left.','اختر اشتراكك لتعرف عدد الأيام المتبقية.');
- const action=!today||subs.kind!=='ok'?null
-  :(sub?.status==='active'&&soon)||ended?{href:pricesLink(sub??ended),label:t('Renew my plan','جدّد الاشتراك')}
-  :!sub?{href:'/prices',label:t('Choose a plan','اختر اشتراكك')}:null;
+ const renew=!!today&&!next&&((sub?.status==='active'&&!!sub.endDate)||!!ended);// open the renewal part below
+ const choose=!!today&&subs.kind==='ok'&&!sub&&!ended;
 
  // ---- three numbers at a glance ----
  const data=member.data;const workouts=data?.workouts??[];
@@ -117,7 +116,8 @@ export default function MemberExperience(){
     <h1>{t('MY TRAINING','تدريبي')}</h1>
     <p className="ac-plan">{planLine}</p>
     {since&&<p className="ac-since">{t('Member since','عضو منذ')} {fmtDate(since,lang,{month:'long',year:'numeric'})}</p>}
-    {action&&<div className="ac-actions"><a className="hp3-button hp3-red" href={action.href}>{action.label}<ArrowUpRight size={16}/></a></div>}
+    {renew&&<div className="ac-actions"><button type="button" className={'hp3-button '+(soon||ended?'hp3-red':'hp3-outline')} onClick={()=>{pick('membership');setRenewAsk(n=>n+1)}}><RefreshCw size={16}/>{t('Renew my plan','جدّد الاشتراك')}</button></div>}
+    {choose&&<div className="ac-actions"><a className="hp3-button hp3-red" href="/prices">{t('Choose a plan','اختر اشتراكك')}<ArrowUpRight size={16}/></a><button type="button" className="hp3-button hp3-outline" onClick={()=>{pick('membership');setRenewAsk(n=>n+1)}}><RefreshCw size={16}/>{t('Renew','تجديد اشتراك')}</button></div>}
    </div>
    <div className="ac-glance">
     <button type="button" onClick={()=>pick('workouts')}><b>{member.status==='ready'&&today?fmtNum(monthCount,lang):'—'}</b><span>{t('Workouts this month','تمارين هذا الشهر')}</span></button>
@@ -130,7 +130,7 @@ export default function MemberExperience(){
 
   <section className="ac-panel" id="ac-panel-membership" role="tabpanel" aria-labelledby="ac-tab-membership" hidden={tab!=='membership'}>
    <div className="ac-member-layout">
-    <MyMembership/>
+    <MyMembership renewAsk={renewAsk}/>
     <aside className="ac-side">
      {member.status==='ready'&&data&&<RequestList lang={lang} requests={data.requests}/>}
      <section className="ac-card ac-help"><h3>{t('More from your membership','المزيد لاشتراكك')}</h3><p className="ac-muted">{t('Questions, renewals, freeze enquiries or a change of plans?','أسئلة أو تجديد أو استفسار عن التجميد أو تغيير خطتك؟')}</p><a className="hp3-text-link" href="/support">{t('Visit the help centre','زر مركز المساعدة')}<ArrowUpRight size={16}/></a></section>

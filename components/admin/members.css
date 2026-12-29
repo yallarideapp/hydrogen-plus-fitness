@@ -167,3 +167,4 @@
 .adm .mb-filters select{flex:1 1 40%}
 .mb-col{flex-basis:160px}
 }
+.mb-renewal{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:99px;background:#1f3a29;color:#7ee2a3;font-size:11.5px;font-weight:700;vertical-align:middle}

@@ -140,7 +140,7 @@
 .pl-me-card dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0 0}
 .pl-me-card dt{font-size:12.5px;color:var(--hp3-muted);font-weight:600}
 .pl-me-card dd{margin:3px 0 0;font-size:15px;font-weight:700}
-.pl-me-hint{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-size:14px;color:#cfd4c8}
+.pl-me-hint{display:flex;align-items:center;gap:8px;margin:16px 0 0!important;font-size:14px;color:#cfd4c8}
 .pl-me-hint svg{color:#e3a21a;flex-shrink:0}
 .pl-me-hint.is-warn{color:#fbbf24}
 .pl-me-history{margin-top:22px}
@@ -292,3 +292,36 @@
 .pl-card.is-offer{border-color:#d92b2b}
 .pl-card.is-offer .pl-badge{background:#d92b2b}
 @media(max-width:560px){.pl-price{flex-wrap:wrap}.pl-price s{font-size:13px;margin-inline-start:4px;padding-bottom:3px}}
+/* renewal: the choice in the request form, and the renewal part of My membership */
+.pl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.pl-kind{position:relative;display:grid;grid-template-columns:1fr 1fr;border:1px solid #c9cdc1;margin:0;padding:3px;background:#eceee6}
+.pl-form .pl-kind label{position:relative;flex-direction:row;align-items:center;justify-content:center;min-height:42px;padding:8px;text-align:center;cursor:pointer;color:#4b5049;font-size:14.5px}
+.pl-form .pl-kind label.is-on{background:#fff;color:#121410;box-shadow:0 1px 4px #0000002b}
+.pl-kind input{position:absolute;opacity:0;pointer-events:none}
+.pl-kind label:has(input:focus-visible){outline:2px solid var(--hp3-red);outline-offset:1px}
+.pl-renew-note{display:flex;gap:9px;align-items:flex-start;margin:0!important;padding:11px 12px;background:#e4f3ea;color:#174a2c;font-size:14px;line-height:1.7}
+.pl-renew-note svg{flex-shrink:0;margin-top:4px}
+.pl-until{font-size:13px;font-weight:600;color:#5b6157}
+.pl-status.is-ended{background:#4a2320;color:#ffb3aa}
+.pl-me-card.is-ended{border-color:#7a2f2a;box-shadow:inset 0 3px 0 #e63131}
+.pl-me-card+.pl-me-card,.pl-me-empty+.pl-me-card{margin-top:16px}
+.pl-me-card.is-next{border-color:#2f6b45}
+.pl-renew{margin-top:20px}
+.pl-renew>.hp3-button{justify-content:center;gap:10px;margin:0}
+.pl-renew-lead{margin:14px 0 0!important;color:#c4c9bd;font-size:15px;line-height:1.75}
+.pl-renew-card h3{display:flex;align-items:center;gap:10px;margin:0;font-size:21px}
+.pl-renew-card h3 svg{color:var(--hp3-red);flex-shrink:0}
+.pl-renew-cat{display:flex;flex-direction:column;gap:6px;margin-top:16px;font-size:13.5px;font-weight:700;color:#d9dcd3}
+.pl-renew-cat select{min-height:46px;padding:8px 12px;border:1px solid #4a5048;background:#111312;color:#f4f4ef;font:inherit;font-size:16px}
+.pl-renew-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.pl-renew-list button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:54px;padding:9px 14px;border:1px solid #4a5048;background:transparent;color:#f4f4ef;font:inherit;text-align:start;cursor:pointer;transition:border-color .2s,background .2s}
+.pl-renew-list button:hover{border-color:var(--hp3-red);background:#ffffff0a}
+.pl-renew-list button:focus-visible{outline:2px solid var(--hp3-red);outline-offset:2px}
+.pl-renew-list b{display:block;font-size:16px}
+.pl-renew-list small{display:block;margin-top:2px;font-size:12.5px;color:#aeb5a8}
+.pl-renew-list em{font-style:normal;font-size:18px;font-weight:800;white-space:nowrap}
+.pl-renew-list s{margin-inline-start:8px;font-size:13.5px;font-weight:600;color:#aeb5a8}
+.pl-renew-list sup{color:var(--hp3-red)}
+.pl-renew-list svg{color:var(--hp3-red)}
+.pl-renew-other{display:inline-flex;margin-top:16px}
+html.hx-light .pl-me .pl-me-hint.is-warn,html.hx-light .pl-me .pl-me-hint.is-warn svg{color:#8a4b00}

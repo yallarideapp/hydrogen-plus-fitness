@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import {
   acceptSiteSubscription, addDemo, addMonths, addVisit, ammanNow, blankMember, days, exportCsv, guessField, isDate, importRows,
-  nameKey, nextDay, parseSheet, readSheetFile, refineGate, removeDemo, removeMember, removeVisit, saveMember, siteSubscriptions, standing,
+  nameKey, nextDay, parseSheet, readSheetFile, refineGate, renewalOf, removeDemo, removeMember, removeVisit, saveMember, siteSubscriptions, standing,
   useMembers, type Field, type Member, type MemberStatus, type Section, type SiteSub, type Standing, type Visit,
 } from '@/lib/admin/members';
 import { usePlans } from '@/lib/admin/overrides';
@@ -131,7 +131,7 @@ export default function MembersTab({ lang, A, flash }: { lang: Lang; A: Tr; flas
         {stat('today', counts.today, 'came in today', 'دخلوا اليوم', 'is-blue')}
       </div>
 
-      {siteSubs.length > 0 && <SitePending subs={siteSubs} plans={plans} A={A} flash={flash} />}
+      {siteSubs.length > 0 && <SitePending subs={siteSubs} members={members} plans={plans} A={A} flash={flash} />}
 
       {adding && (
         <section className="adm-section mb-new">
@@ -261,7 +261,7 @@ function LinkCard({ A, open, toggle, onImport }: { A: Tr; open: boolean; toggle:
 }
 
 // ---------- subscriptions made on the website ----------
-function SitePending({ subs, plans, A, flash }: { subs: SiteSub[]; plans: ReturnType<typeof usePlans>; A: Tr; flash: Flash }) {
+function SitePending({ subs, members, plans, A, flash }: { subs: SiteSub[]; members: Member[]; plans: ReturnType<typeof usePlans>; A: Tr; flash: Flash }) {
   const guess = (s: SiteSub): Section => { const c = plans.find((x) => x.plans.some((p) => p.id === s.planId)); return c?.for === 'women' ? 'women' : c?.id === 'kids' ? 'kids' : 'men'; };
   const [sec, setSec] = useState<Record<string, Section>>({});
   return (
@@ -271,14 +271,15 @@ function SitePending({ subs, plans, A, flash }: { subs: SiteSub[]; plans: Return
       <ul className="mb-site-list">
         {subs.map((s) => {
           const section = sec[s.id] ?? guess(s);
+          const known = renewalOf(s, members);
           return (
             <li key={s.id}>
-              <div className="mb-who"><b>{s.name || s.reference}</b><small>{s.phone && <span><bdi>{s.phone}</bdi></span>}<span>{s.reference}</span></small></div>
-              <div className="mb-plan"><span>{s.planName}</span><small>{A(`From ${fmtDate(s.startDate, 'en')}`, `من ${fmtDate(s.startDate, 'ar')}`)} · {s.price} {A('JD', 'د.أ')} · {s.payment === 'cliq' ? 'CliQ' : A('cash at the club', 'نقداً في النادي')}</small></div>
+              <div className="mb-who"><b>{s.name || s.reference}{s.renewal && <span className="mb-renewal">{A('Renewal', 'تجديد')}</span>}</b><small>{s.phone && <span><bdi>{s.phone}</bdi></span>}<span>{s.reference}</span></small></div>
+              <div className="mb-plan"><span>{s.planName}</span><small>{A(`From ${fmtDate(s.startDate, 'en')}`, `من ${fmtDate(s.startDate, 'ar')}`)} · {s.price} {A('JD', 'د.أ')} · {s.payment === 'cliq' ? 'CliQ' : A('cash at the club', 'نقداً في النادي')}</small>{s.renewal && <small>{known ? A(`Moves on ${known.name}’s plan in the list${known.end ? ` (now until ${fmtDate(known.end, 'en')})` : ''}.`, `يمدّد اشتراك ${known.name} في القائمة${known.end ? ` (حالياً حتى ${fmtDate(known.end, 'ar')})` : ''}.`) : A('No member in the list has this phone; confirming adds a new one.', 'لا يوجد مشترك بهذا الرقم في القائمة؛ سيُضاف مشتركاً جديداً.')}</small>}</div>
               <span className={`mb-status is-${s.status === 'active' ? 'active' : 'pending'}`}>{s.status === 'active' ? A('Active on the site', 'فعّال على الموقع') : A('Awaiting payment', 'بانتظار الدفع')}</span>
               <div className="adm-inline">
-                <select value={section} onChange={(e) => setSec({ ...sec, [s.id]: e.target.value as Section })} aria-label={A('Section', 'القسم')}>{SECTIONS.map(([v, en, ar]) => <option key={v} value={v}>{A(en, ar)}</option>)}</select>
-                <button type="button" className="adm-btn adm-primary" onClick={() => { acceptSiteSubscription(s, section); flash('ok', A(`${s.name || s.reference} is now a member with an active plan.`, `أصبح ${s.name || s.reference} مشتركاً وباقته فعّالة.`)); }}><CircleCheck size={16} />{s.status === 'active' ? A('Add to members', 'أضف إلى المشتركين') : A('Paid · confirm', 'دفع · تأكيد')}</button>
+                {!known && <select value={section} onChange={(e) => setSec({ ...sec, [s.id]: e.target.value as Section })} aria-label={A('Section', 'القسم')}>{SECTIONS.map(([v, en, ar]) => <option key={v} value={v}>{A(en, ar)}</option>)}</select>}
+                <button type="button" className="adm-btn adm-primary" onClick={() => { const r = acceptSiteSubscription(s, section); flash('ok', r.renewed ? (r.end ? A(`Renewed until ${fmtDate(r.end, 'en')}.`, `جُدّد الاشتراك حتى ${fmtDate(r.end, 'ar')}.`) : A('Renewed.', 'جُدّد الاشتراك.')) : A(`${s.name || s.reference} is now a member with an active plan.`, `أصبح ${s.name || s.reference} مشتركاً وباقته فعّالة.`)); }}><CircleCheck size={16} />{s.status === 'active' ? A('Add to members', 'أضف إلى المشتركين') : A('Paid · confirm', 'دفع · تأكيد')}</button>
               </div>
             </li>
           );

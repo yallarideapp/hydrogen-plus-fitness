@@ -1,10 +1,11 @@
 'use client';
 // Plans & prices page, the "choose a plan" dialog and the member's "My membership" panel.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowUpRight, BadgeCheck, Banknote, CalendarDays, Check, CircleAlert, Clock3, Copy, MessageCircle, Phone, Smartphone, Sparkles, Tag, X } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Banknote, CalendarDays, Check, CircleAlert, Clock3, Copy, MessageCircle, Phone, RefreshCw, Smartphone, Sparkles, Tag, X } from 'lucide-react';
 import { useGymLanguage } from './SiteShell';
 import { useAllPlans, usePlans, useSiteInfo } from '@/lib/admin/overrides';
-import { fmtDate } from '@/lib/fmt-date';
+import { arCount, fmtDate } from '@/lib/fmt-date';
+import { addMonths, nextDay } from '@/lib/plan-dates';
 import { isPreviewHost } from '@/lib/preview-api';
 import { MEMBER_EVENT, memberChanged } from '@/lib/member-events';
 import type { Plan, PlanCategory } from '@/lib/plans';
@@ -43,13 +44,29 @@ function CliqBox({ price, reference }: { price: number; reference?: string }) {
 
 // ---------------------------------------------------------------- choose dialog
 export type Choice = { cat: PlanCategory; plan: Plan };
-export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClose: () => void }) {
+// One form for a new plan and for a renewal. A renewal starts the day after the running plan ends, so no paid day is lost.
+export function ChooseDialog({ choice, onClose, renewing = false }: { choice: Choice | null; onClose: () => void; renewing?: boolean }) {
   const { t, lang } = useGymLanguage();
   const { contact } = useSiteInfo();
   const ref = useRef<HTMLDialogElement>(null);
   const [state, setState] = useState<{ busy?: boolean; error?: string; done?: string; offline?: boolean }>({});
   const [form, setForm] = useState<{ name: string; phone: string; startDate: string; consent: boolean; pay: Pay }>({ name: '', phone: '', startDate: '', consent: false, pay: 'cash' });
+  const [mine, setMine] = useState<Sub | null>(null);
+  const [chosen, setKind] = useState<'new' | 'renew' | null>(null);
+  const kind = chosen ?? (renewing || mine ? 'renew' : 'new');
   const L = (b: Bi) => t(b[0], b[1]);
+  // On opening: is this person already on this kind of plan? Then it is a renewal, with the name and phone we already have.
+  useEffect(() => {
+    if (!choice) return;
+    let alive = true;
+    void fetchSubscription().then((r) => {
+      if (!alive || r.kind !== 'ok') return;
+      const now = r.data.subscription; const on = now?.status === 'active' && !!now.endDate && now.categoryName === choice.cat.name[0] ? now : null;
+      setMine(on);
+      const c = r.data.contact; if (c) setForm((f) => ({ ...f, name: f.name || c.name, phone: f.phone || c.phone }));
+    });
+    return () => { alive = false; };
+  }, [choice]);
   useEffect(() => {
     const d = ref.current; if (!d) return;
     if (choice && !d.open) { d.showModal(); d?.focus(); }
@@ -57,23 +74,25 @@ export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClo
   }, [choice]);
   if (!choice) return <dialog tabIndex={-1} ref={ref} className="pl-dialog" onClose={onClose} />;
   const { cat, plan } = choice;
-  const start = form.startDate || todayAmman();
+  const renewal = kind === 'renew' && !!plan.months;
+  const earliest = renewal && mine?.endDate ? nextDay(mine.endDate) : todayAmman();
+  const start = form.startDate > earliest ? form.startDate : earliest;
   const planName = `${cat.name[0]} · ${plan.label[0]}`;
-  const waText = encodeURIComponent(`Hello Hydrogen Plus, I would like the ${planName} plan (${plan.price} JD), paying ${form.pay === 'cliq' ? 'by CliQ' : 'cash at the club'}.${state.done ? ` Reference ${state.done}.` : ''}`);
+  const waText = encodeURIComponent(`Hello Hydrogen Plus, I would like ${renewal ? 'to renew:' : 'the'} ${planName} plan (${plan.price} JD), paying ${form.pay === 'cliq' ? 'by CliQ' : 'cash at the club'}.${state.done ? ` Reference ${state.done}.` : ''}`);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.consent) { setState({ error: t('Please agree to the Privacy Policy and Terms to continue.', 'يُرجى الموافقة على سياسة الخصوصية والشروط للمتابعة.') }); return; }
     setState({ busy: true });
     try {
-      const r = await fetch('/api/subscription', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: plan.id, planName, categoryName: cat.name[0], price: plan.price, months: plan.months ?? null, days: plan.days ?? null, payment: form.pay, startDate: start, name: form.name, phone: form.phone, example: !!plan.example, consent: true }) });
+      const r = await fetch('/api/subscription', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ planId: plan.id, planName, categoryName: cat.name[0], price: plan.price, months: plan.months ?? null, days: plan.days ?? null, payment: form.pay, startDate: start, name: form.name, phone: form.phone, renewal, example: !!plan.example, consent: true }) });
       if (r.status === 404 || r.status === 405) { setState({ offline: true }); return; }
       const data = (await r.json().catch(() => ({}))) as { error?: string; reference?: string };
       if (!r.ok) { setState({ error: data.error ?? t('We couldn’t send your request. Please try again.', 'تعذّر إرسال طلبك. حاول مجدداً.') }); return; }
-      setState({ done: data.reference });
+      setState({ done: data.reference }); memberChanged();
     } catch { setState({ offline: true }); }
   }
   return (
-    <dialog tabIndex={-1} ref={ref} className="pl-dialog" onClose={() => { setState({}); onClose(); }} aria-labelledby="pl-dialog-title">
+    <dialog tabIndex={-1} ref={ref} className="pl-dialog" onClose={() => { setState({}); setKind(null); setMine(null); setForm((f) => ({ ...f, startDate: '', consent: false })); onClose(); }} aria-labelledby="pl-dialog-title">
       <div className="pl-dialog-card">
         <button type="button" className="pl-dialog-x" aria-label={t('Close', 'إغلاق')} onClick={() => ref.current?.close()}><X size={18} /></button>
         <span className="pl-kicker">{L(cat.name)}</span>
@@ -82,10 +101,10 @@ export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClo
         {state.done ? (
           <div className="pl-done">
             <BadgeCheck size={34} />
-            <h3>{t('Request sent', 'تم إرسال الطلب')}</h3>
-            <p>{t('Your reference is', 'رقم طلبك')} <b dir="ltr">{state.done}</b>. {t('The team will call you to confirm.', 'سيتصل بك الفريق للتأكيد.')} {form.pay === 'cash' ? t('Then pay cash at reception and your plan starts.', 'بعد ذلك ادفع نقداً في الاستقبال ليبدأ اشتراكك.') : t('Your plan starts once the CliQ transfer arrives.', 'ويبدأ اشتراكك عند وصول تحويل CliQ.')} {t('Follow it any time in My training → My membership.', 'تابعه في أي وقت من «تدريبي ← اشتراكي».')}</p>
+            <h3>{renewal ? t('Renewal request sent', 'تم إرسال طلب التجديد') : t('Request sent', 'تم إرسال الطلب')}</h3>
+            <p>{t('Your reference is', 'رقم طلبك')} <b dir="ltr">{state.done}</b>. {t('The team will call you to confirm.', 'سيتصل بك الفريق للتأكيد.')} {form.pay === 'cash' ? (renewal ? t('Then pay cash at reception to confirm the renewal.', 'بعد ذلك ادفع نقداً في الاستقبال لتأكيد التجديد.') : t('Then pay cash at reception and your plan starts.', 'بعد ذلك ادفع نقداً في الاستقبال ليبدأ اشتراكك.')) : (renewal ? t('The renewal is confirmed once the CliQ transfer arrives.', 'ويتأكد التجديد عند وصول تحويل CliQ.') : t('Your plan starts once the CliQ transfer arrives.', 'ويبدأ اشتراكك عند وصول تحويل CliQ.'))} {t('Follow it any time in My training → My membership.', 'تابعه في أي وقت من «تدريبي ← اشتراكي».')}</p>
             {form.pay === 'cliq' && <CliqBox price={plan.price} reference={state.done} />}
-            <div className="pl-actions"><a className="hp3-button hp3-red" href="/member?tab=membership">{t('See my membership', 'شاهد اشتراكي')}<ArrowUpRight size={17} /></a><a className="hp3-button hp3-outline" href={`https://wa.me/${contact.whatsapp}?text=${waText}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />WhatsApp</a></div>
+            <div className="pl-actions"><a className="hp3-button hp3-red" href="/member?tab=membership" onClick={(e) => { if (/\/member\/?$/.test(location.pathname)) { e.preventDefault(); ref.current?.close(); } }}>{t('See my membership', 'شاهد اشتراكي')}<ArrowUpRight size={17} /></a><a className="hp3-button hp3-outline" href={`https://wa.me/${contact.whatsapp}?text=${waText}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />WhatsApp</a></div>
           </div>
         ) : state.offline ? (
           <div className="pl-done">
@@ -96,10 +115,19 @@ export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClo
           </div>
         ) : (
           <form className="pl-form" onSubmit={submit}>
-            <ol className="pl-mini-steps"><li>{t('Send this request', 'أرسل الطلب')}</li><li>{t('We call to confirm', 'نتصل بك للتأكيد')}</li><li>{t('Pay by CliQ or cash — your plan starts', 'ادفع عبر CliQ أو نقداً — يبدأ اشتراكك')}</li></ol>
+            {plan.months ? (
+              <fieldset className="pl-kind">
+                <legend className="pl-sr">{t('New plan or renewal', 'اشتراك جديد أو تجديد')}</legend>
+                {([['new', 'New plan', 'اشتراك جديد'], ['renew', 'Renewal', 'تجديد اشتراكي']] as const).map(([v, en, ar]) => (
+                  <label key={v} className={kind === v ? 'is-on' : ''}><input type="radio" name="pl-kind" value={v} checked={kind === v} onChange={() => { setKind(v); setForm({ ...form, startDate: '' }); }} />{t(en, ar)}</label>
+                ))}
+              </fieldset>
+            ) : null}
+            <ol className="pl-mini-steps"><li>{t('Send this request', 'أرسل الطلب')}</li><li>{t('We call to confirm', 'نتصل بك للتأكيد')}</li><li>{renewal ? t('Pay by CliQ or cash — renewal confirmed', 'ادفع عبر CliQ أو نقداً — يتأكد التجديد') : t('Pay by CliQ or cash — your plan starts', 'ادفع عبر CliQ أو نقداً — يبدأ اشتراكك')}</li></ol>
+            {renewal && <p className="pl-renew-note"><RefreshCw size={16} />{mine?.endDate ? t(`Your plan runs until ${fmtDate(mine.endDate, 'en')}. The renewal starts the day after, so you lose no days.`, `اشتراكك الحالي حتى ${fmtDate(mine.endDate, 'ar')}، ويبدأ التجديد في اليوم التالي فلا تخسر أي يوم.`) : t('Choose the day after your current plan ends. The team finds your membership by your phone number.', 'اختر اليوم التالي لانتهاء اشتراكك الحالي. سيجد الفريق اشتراكك من رقم هاتفك.')}</p>}
             <label><span>{t('Full name', 'الاسم الكامل')}</span><input required minLength={2} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
             <label><span>{t('Phone', 'رقم الهاتف')}</span><input required type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="07X XXX XXXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-            {plan.months ? <label><span>{t('Start date', 'تاريخ البدء')}</span><input type="date" min={todayAmman()} value={start} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></label> : null}
+            {plan.months ? <label><span>{renewal ? t('Renewal starts', 'يبدأ التجديد في') : t('Start date', 'تاريخ البدء')}</span><input type="date" min={earliest} value={start} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /><small className="pl-until">{t('Ends', 'وينتهي في')} {fmtDate(addMonths(start, plan.months), lang)}</small></label> : null}
             <fieldset className="pl-pay">
               <legend>{t('How will you pay?', 'كيف تفضّل الدفع؟')}</legend>
               {([['cliq', Smartphone, 'CliQ', 'CliQ', 'Instant transfer from your bank app', 'تحويل فوري من تطبيق البنك'], ['cash', Banknote, 'Cash at the club', 'نقداً في النادي', 'Pay at reception', 'الدفع في الاستقبال']] as const).map(([v, Icon, en, ar, den, dar]) => (
@@ -111,7 +139,7 @@ export function ChooseDialog({ choice, onClose }: { choice: Choice | null; onClo
             </fieldset>
             <label className="pl-consent"><input type="checkbox" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} /><span>{t('I agree to the', 'أوافق على')} <a href={lang === 'ar' ? '/ar/privacy' : '/privacy'} target="_blank">{t('Privacy Policy', 'سياسة الخصوصية')}</a> {t('and', 'و')} <a href={lang === 'ar' ? '/ar/terms' : '/terms'} target="_blank">{t('Terms', 'الشروط')}</a></span></label>
             {state.error && <p className="pl-error" role="alert"><CircleAlert size={16} />{state.error}</p>}
-            <button className="hp3-button hp3-red pl-submit" disabled={state.busy}>{state.busy ? t('Sending…', 'جارٍ الإرسال…') : t('Request this plan', 'اطلب هذا الاشتراك')}<ArrowUpRight size={17} /></button>
+            <button className="hp3-button hp3-red pl-submit" disabled={state.busy}>{state.busy ? t('Sending…', 'جارٍ الإرسال…') : renewal ? t('Send renewal request', 'أرسل طلب التجديد') : t('Request this plan', 'اطلب هذا الاشتراك')}<ArrowUpRight size={17} /></button>
           </form>
         )}
       </div>
@@ -258,10 +286,11 @@ export function PricesTeaser() {
 }
 
 // ---------------------------------------------------------------- My membership
-export type Sub = { id: string; reference: string; planName: string; categoryName: string; price: number; months: number | null; days?: number | null; payment?: Pay; startDate: string; endDate: string | null; status: string; example?: boolean; createdAt: string };
+export type Sub = { id: string; reference: string; planName: string; categoryName: string; price: number; months: number | null; days?: number | null; payment?: Pay; startDate: string; endDate: string | null; status: string; renewal?: boolean; example?: boolean; createdAt: string };
+export type SubData = { subscription: Sub | null; next?: Sub | null; contact?: { name: string; phone: string } | null; history: Sub[] };
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 
-export async function fetchSubscription(): Promise<{ kind: 'ok'; data: { subscription: Sub | null; history: Sub[] } } | { kind: 'offline' | 'load' }> {
+export async function fetchSubscription(): Promise<{ kind: 'ok'; data: SubData } | { kind: 'offline' | 'load' }> {
   try {
     const r = await fetch('/api/subscription', { cache: 'no-store' });
     if (r.status === 404 || r.status === 405) return { kind: 'offline' };
@@ -270,23 +299,44 @@ export async function fetchSubscription(): Promise<{ kind: 'ok'; data: { subscri
   } catch { return { kind: 'load' }; }
 }
 
-export function MyMembership() {
+/** The lengths a member can renew for, in the section of their plan; each opens the request form as a renewal. */
+function RenewList({ cat, current, ended, onPick }: { cat: PlanCategory; current?: Sub | null; ended?: boolean; onPick: (c: Choice) => void }) {
+  const { t, lang } = useGymLanguage();
+  const lengths = cat.plans.filter((p) => p.months);
+  const plans = lengths.length ? lengths : cat.plans;
+  return (
+    <ul className="pl-renew-list">{plans.map((p) => (
+      <li key={p.id}><button type="button" onClick={() => onPick({ cat, plan: p })}>
+        <span><b>{t(p.label[0], p.label[1])}</b>{current?.planName === `${cat.name[0]} · ${p.label[0]}` ? <small>{ended ? t('Your last plan', 'اشتراكك السابق') : t('Your current plan', 'اشتراكك الحالي')}</small> : p.until ? <small>{t('Offer until', 'عرض حتى')} {fmtDate(p.until, lang)?.replace(/ \d{4}$/, '')}</small> : null}</span>
+        <em>{fmtJD(p.price, lang)}{p.example && <sup>*</sup>}{p.was && <s>{fmtJD(p.was, lang)}</s>}</em><ArrowUpRight size={16} />
+      </button></li>))}</ul>
+  );
+}
+
+export function MyMembership({ renewAsk = 0 }: { renewAsk?: number }) {
   const { t, lang } = useGymLanguage();
   const cats = usePlans();
   const all = useAllPlans();
   const preview = useSyncExternalStore(noSub, isPreviewHost, () => false);
-  const [data, setData] = useState<{ subscription: Sub | null; history: Sub[] } | null>(null);
+  const [data, setData] = useState<SubData | null>(null);
+  const [renewOpen, setRenewOpen] = useState(false);
+  const [renewCat, setRenewCat] = useState('');
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const renewRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<'offline' | 'load' | ''>('');
   const [busy, setBusy] = useState(false);
   const apply = (res: Awaited<ReturnType<typeof fetchSubscription>>) => { if (res.kind === 'ok') { setData(res.data); setError(''); } else setError(res.kind); };
   const load = async () => apply(await fetchSubscription());
   // Also reloads when something else in My training changes (a deleted account record, a request sent elsewhere).
   useEffect(() => { let alive = true; const go = () => { fetchSubscription().then((res) => { if (alive) apply(res); }); }; go(); window.addEventListener(MEMBER_EVENT, go); return () => { alive = false; window.removeEventListener(MEMBER_EVENT, go); }; }, []);
-  const fmtDate = (d: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
+  // «جدّد الاشتراك» in the head, or a link with ?renew=1, opens the renewal part and brings it into view.
+  const ready = !!data;
+  useEffect(() => { if (!renewAsk || !ready) return; const id = requestAnimationFrame(() => { setRenewOpen(true); requestAnimationFrame(() => renewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })); }); return () => cancelAnimationFrame(id); }, [renewAsk, ready]);
+  const longDate = (d: string) => fmtDate(d, lang, { long: true }) ?? d;
   const planLabel = (s: Sub) => { for (const c of all) for (const p of c.plans) if (`${c.name[0]} · ${p.label[0]}` === s.planName) return `${t(c.name[0], c.name[1])} · ${t(p.label[0], p.label[1])}`; return s.planName; };
-  async function act(kind: 'cancel' | 'activate') {
-    if (!data?.subscription) return; setBusy(true);
-    try { await fetch(kind === 'cancel' ? `/api/subscription?id=${data.subscription.id}` : '/api/subscription', kind === 'cancel' ? { method: 'DELETE' } : { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: data.subscription.id, action: 'activate-demo' }) }); memberChanged(); }
+  async function act(kind: 'cancel' | 'activate', sub: Sub) {
+    setBusy(true);
+    try { await fetch(kind === 'cancel' ? `/api/subscription?id=${sub.id}` : '/api/subscription', kind === 'cancel' ? { method: 'DELETE' } : { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sub.id, action: 'activate-demo' }) }); memberChanged(); }
     finally { setBusy(false); }
   }
   const popular = useMemo(() => cats.flatMap((c) => c.plans.filter((p) => p.popular).map((p) => ({ c, p }))).slice(0, 3), [cats]);
@@ -294,55 +344,96 @@ export function MyMembership() {
   if (error === 'load') return <section className="pl-me"><p className="pl-error"><CircleAlert size={16} />{t('We couldn’t load your membership.', 'تعذّر تحميل اشتراكك.')}</p><button className="hp3-button hp3-outline" onClick={() => void load()}>{t('Try again', 'حاول مجدداً')}</button></section>;
   if (!data) return <section className="pl-me"><p className="pl-loading">{t('Loading your membership…', 'جارٍ تحميل اشتراكك…')}</p></section>;
   const s = data.subscription;
+  const next = data.next ?? null;
   const today = todayAmman();
-  const past = data.history.filter((h) => h.id !== s?.id && h.status !== 'replaced').slice(0, 5);
+  // The plan a renewal continues: the running one, or the last one that ended.
+  const last = s ? null : data.history.find((h) => h.status === 'active' && !!h.endDate && h.endDate < today) ?? null;
+  const past = data.history.filter((h) => h.id !== s?.id && h.id !== next?.id && h.id !== last?.id && h.status !== 'replaced').slice(0, 5);
+  const from = s?.status === 'active' ? s : last;
+  const cat = cats.find((c) => c.name[0] === from?.categoryName);
+  const monthly = cats.filter((c) => c.plans.some((p) => p.months));
+  const picked = cat ?? monthly.find((c) => c.id === renewCat) ?? monthly[0];
+  const lengthOf = (x: Sub) => (x.months ? `${x.months} ${t(x.months === 1 ? 'month' : 'months', arCount(x.months, ['شهر', 'شهران', 'أشهر', 'شهراً']))}` : x.days ? (x.days === 1 ? t('1 day', 'يوم واحد') : `${x.days} ${t('days', arCount(x.days, ['يوم', 'يومان', 'أيام', 'يوماً']))}`) : '');
+  const waiting = (x: Sub, beside: boolean) => (
+    <div className="pl-me-card is-pending">
+      <div className="pl-me-top"><span className="pl-status is-pending"><Clock3 size={14} />{x.renewal ? t('Renewal · waiting for payment', 'طلب تجديد · بانتظار الدفع') : t('Waiting for payment', 'بانتظار الدفع')}</span><span className="pl-ref" dir="ltr">{x.reference}</span></div>
+      <h3>{planLabel(x)}</h3>
+      <p className="pl-me-price">{fmtJD(x.price, lang)}{x.example && <sup>*</sup>}</p>
+      <dl><div><dt>{x.renewal ? t('Renewal starts', 'يبدأ التجديد') : t('Requested start', 'تاريخ البدء المطلوب')}</dt><dd>{longDate(x.startDate)}</dd></div>{lengthOf(x) && <div><dt>{t('Length', 'المدة')}</dt><dd>{lengthOf(x)}</dd></div>}<div><dt>{t('Payment', 'الدفع')}</dt><dd>{x.payment === 'cliq' ? 'CliQ' : t('Cash at the club', 'نقداً في النادي')}</dd></div></dl>
+      <p className="pl-me-hint"><BadgeCheck size={16} />{beside ? (x.payment === 'cliq' ? t('The team will call you to confirm. Your current plan goes on as it is until then.', 'سيتصل بك الفريق للتأكيد، ويستمر اشتراكك الحالي كما هو.') : t('The team will call you to confirm, then you pay at reception. Your current plan goes on as it is.', 'سيتصل بك الفريق للتأكيد ثم تدفع في الاستقبال، ويستمر اشتراكك الحالي كما هو.')) : x.payment === 'cliq' ? t('The team will call you to confirm. Your plan starts once the CliQ transfer arrives.', 'سيتصل بك الفريق للتأكيد، ويبدأ اشتراكك عند وصول تحويل CliQ.') : t('The team will call you to confirm. Pay cash at reception and your plan starts.', 'سيتصل بك الفريق للتأكيد. ادفع نقداً في الاستقبال ليبدأ اشتراكك.')}</p>
+      {x.payment === 'cliq' && <CliqBox price={x.price} reference={x.reference} />}
+      <div className="pl-actions">
+        {preview && <button type="button" className="hp3-button hp3-red" disabled={busy} onClick={() => act('activate', x)}>{t('Mark as paid (demo)', 'تأكيد الدفع (تجريبي)')}</button>}
+        <button type="button" className="hp3-button hp3-outline" disabled={busy} onClick={() => act('cancel', x)}>{t('Cancel request', 'إلغاء الطلب')}</button>
+      </div>
+    </div>
+  );
   return (
     <section className="pl-me">
-      {!s && (
-        <div className="pl-me-empty">
-          <h3>{t('You don’t have a plan yet.', 'لا يوجد لديك اشتراك بعد.')}</h3>
-          <p>{t('Choose a plan, send the request and pay at reception. It will show here with its start and end dates.', 'اختر اشتراكك وأرسل الطلب ثم ادفع. سيظهر هنا مع تاريخَي البداية والنهاية.')}</p>
-          <div className="pl-me-quick">{popular.map(({ c, p }) => <a key={p.id} href={`/prices#${c.id}`}><span>{t(c.name[0], c.name[1])} · {t(p.label[0], p.label[1])}</span><b>{fmtJD(p.price, lang)}</b></a>)}</div>
-          <a className="hp3-button hp3-red" href="/prices">{t('See all plans & prices', 'شاهد كل الأسعار')}<ArrowUpRight size={17} /></a>
+      {!s && last && (
+        <div className="pl-me-card is-ended" ref={renewRef}>
+          <div className="pl-me-top"><span className="pl-status is-ended"><CalendarDays size={14} />{t('Ended', 'انتهى')}</span><span className="pl-ref" dir="ltr">{last.reference}</span></div>
+          <h3>{planLabel(last)}</h3>
+          <p className="pl-renew-lead">{t(`Your plan ended on ${longDate(last.endDate!)}. Renew it here; the team calls you to confirm.`, `انتهى اشتراكك في ${longDate(last.endDate!)}. جدّده من هنا، وسيتصل بك الفريق للتأكيد.`)}</p>
+          {picked && <RenewList cat={picked} current={last} ended onPick={setChoice} />}
+          <a className="hp3-text-link pl-renew-other" href="/prices">{t('Choose a different plan', 'اختر اشتراكاً آخر')}<ArrowUpRight size={15} /></a>
         </div>
       )}
-      {s && s.status === 'pending' && (
-        <div className="pl-me-card is-pending">
-          <div className="pl-me-top"><span className="pl-status is-pending"><Clock3 size={14} />{t('Waiting for payment', 'بانتظار الدفع')}</span><span className="pl-ref" dir="ltr">{s.reference}</span></div>
-          <h3>{planLabel(s)}</h3>
-          <p className="pl-me-price">{fmtJD(s.price, lang)}{s.example && <sup>*</sup>}</p>
-          <dl><div><dt>{t('Requested start', 'تاريخ البدء المطلوب')}</dt><dd>{fmtDate(s.startDate)}</dd></div>{s.months && <div><dt>{t('Length', 'المدة')}</dt><dd>{s.months} {t(s.months === 1 ? 'month' : 'months', s.months === 1 ? 'شهر' : 'أشهر')}</dd></div>}{!s.months && s.days && <div><dt>{t('Length', 'المدة')}</dt><dd>{s.days === 1 ? t('1 day', 'يوم واحد') : `${s.days} ${t('days', 'أيام')}`}</dd></div>}<div><dt>{t('Payment', 'الدفع')}</dt><dd>{s.payment === 'cliq' ? 'CliQ' : t('Cash at the club', 'نقداً في النادي')}</dd></div></dl>
-          <p className="pl-me-hint"><BadgeCheck size={16} />{s.payment === 'cliq' ? t('The team will call you to confirm. Your plan starts once the CliQ transfer arrives.', 'سيتصل بك الفريق للتأكيد، ويبدأ اشتراكك عند وصول تحويل CliQ.') : t('The team will call you to confirm. Pay cash at reception and your plan starts.', 'سيتصل بك الفريق للتأكيد. ادفع نقداً في الاستقبال ليبدأ اشتراكك.')}</p>
-          {s.payment === 'cliq' && <CliqBox price={s.price} reference={s.reference} />}
-          <div className="pl-actions">
-            {preview && <button type="button" className="hp3-button hp3-red" disabled={busy} onClick={() => act('activate')}>{t('Mark as paid (demo)', 'تأكيد الدفع (تجريبي)')}</button>}
-            <button type="button" className="hp3-button hp3-outline" disabled={busy} onClick={() => act('cancel')}>{t('Cancel request', 'إلغاء الطلب')}</button>
+      {!s && !last && (
+        <>
+          <div className="pl-me-empty">
+            <h3>{t('You don’t have a plan yet.', 'لا يوجد لديك اشتراك بعد.')}</h3>
+            <p>{t('Choose a plan, send the request and pay at reception. It will show here with its start and end dates.', 'اختر اشتراكك وأرسل الطلب ثم ادفع. سيظهر هنا مع تاريخَي البداية والنهاية.')}</p>
+            <div className="pl-me-quick">{popular.map(({ c, p }) => <a key={p.id} href={`/prices#${c.id}`}><span>{t(c.name[0], c.name[1])} · {t(p.label[0], p.label[1])}</span><b>{fmtJD(p.price, lang)}</b></a>)}</div>
+            <a className="hp3-button hp3-red" href="/prices">{t('See all plans & prices', 'شاهد كل الأسعار')}<ArrowUpRight size={17} /></a>
           </div>
-        </div>
+          {picked && <div className="pl-me-card pl-renew-card" ref={renewRef}>
+            <h3><RefreshCw size={18} />{t('Already a member at the club?', 'مشترك في النادي من قبل؟')}</h3>
+            <p className="pl-renew-lead">{t('Renew here. Choose your section and how long; the team finds your membership by your phone number.', 'جدّد من هنا. اختر قسمك والمدة، وسيجد الفريق اشتراكك من رقم هاتفك.')}</p>
+            <label className="pl-renew-cat"><span>{t('Section', 'القسم')}</span><select value={picked.id} onChange={(e) => setRenewCat(e.target.value)}>{monthly.map((c) => <option key={c.id} value={c.id}>{t(c.name[0], c.name[1])}</option>)}</select></label>
+            <RenewList cat={picked} onPick={setChoice} />
+          </div>}
+        </>
       )}
+      {s && s.status === 'pending' && waiting(s, false)}
       {s && s.status === 'active' && (() => {
         const total = s.endDate ? daysBetween(s.startDate, s.endDate) + 1 : 0;
         const left = s.endDate ? Math.max(0, daysBetween(today, s.endDate) + 1) : 0;
         const used = total ? Math.min(100, Math.max(0, Math.round(((total - left) / total) * 100))) : 0;
-        const soon = s.endDate && left <= 7 && !(s.days && !s.months);
-        const cat = cats.find((c) => c.name[0] === s.categoryName);
+        const soon = s.endDate && left <= 7 && !(s.days && !s.months) && !next;
         return (
           <div className={`pl-me-card is-active${soon ? ' is-soon' : ''}`}>
             <div className="pl-me-top"><span className="pl-status is-active"><BadgeCheck size={14} />{t('Active', 'فعّال')}</span><span className="pl-ref" dir="ltr">{s.reference}</span></div>
             <h3>{planLabel(s)}</h3>
             {s.endDate ? (
               <>
-                <div className="pl-days"><b>{left.toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US')}</b><span>{t(left === 1 ? 'day left' : 'days left', 'يوم متبقي')}</span></div>
+                <div className="pl-days"><b>{left.toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US')}</b><span>{t(left === 1 ? 'day left' : 'days left', arCount(left, ['يوم متبقٍ', 'يومان متبقيان', 'أيام متبقية', 'يوماً متبقياً']))}</span></div>
                 <div className="pl-bar" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} aria-label={t('Plan used', 'المستخدم من الاشتراك')}><span style={{ width: `${used}%` }} /></div>
-                <dl><div><dt>{t('Started', 'بدأ')}</dt><dd>{fmtDate(s.startDate)}</dd></div><div><dt>{t('Ends', 'ينتهي')}</dt><dd>{fmtDate(s.endDate)}</dd></div><div><dt>{t('Paid', 'المدفوع')}</dt><dd>{fmtJD(s.price, lang)}</dd></div></dl>
+                <dl><div><dt>{t('Started', 'بدأ')}</dt><dd>{longDate(s.startDate)}</dd></div><div><dt>{t('Ends', 'ينتهي')}</dt><dd>{longDate(s.endDate)}</dd></div><div><dt>{t('Paid', 'المدفوع')}</dt><dd>{fmtJD(s.price, lang)}</dd></div></dl>
                 {soon && <p className="pl-me-hint is-warn"><CalendarDays size={16} />{t('Your plan ends soon — renew to keep training without a break.', 'اشتراكك على وشك الانتهاء — جدّده لتواصل تمرينك دون انقطاع.')}</p>}
               </>
-            ) : <dl><div><dt>{t('Started', 'بدأ')}</dt><dd>{fmtDate(s.startDate)}</dd></div><div><dt>{t('Paid', 'المدفوع')}</dt><dd>{fmtJD(s.price, lang)}</dd></div></dl>}
-            <div className="pl-actions"><a className="hp3-button hp3-red" href={`/prices${cat ? `#${cat.id}` : ''}`}>{t('Renew or change plan', 'جدّد أو غيّر الاشتراك')}<ArrowUpRight size={17} /></a></div>
+            ) : <dl><div><dt>{t('Started', 'بدأ')}</dt><dd>{longDate(s.startDate)}</dd></div><div><dt>{t('Paid', 'المدفوع')}</dt><dd>{fmtJD(s.price, lang)}</dd></div></dl>}
+            {!next && cat && <div className="pl-renew" ref={renewRef}>
+              <button type="button" className="hp3-button hp3-red" aria-expanded={renewOpen} aria-controls="pl-renew-body" onClick={() => setRenewOpen((v) => !v)}><RefreshCw size={17} />{t('Renew my plan', 'جدّد الاشتراك')}</button>
+              {renewOpen && <div id="pl-renew-body">
+                <p className="pl-renew-lead">{s.endDate ? t(`Choose how long. The renewal starts on ${longDate(nextDay(s.endDate))}, right after this plan, so you lose no days.`, `اختر المدة. يبدأ التجديد في ${longDate(nextDay(s.endDate))} بعد انتهاء اشتراكك الحالي مباشرة، فلا تخسر أي يوم.`) : t('Choose what to renew; the team calls you to confirm.', 'اختر ما تريد تجديده، وسيتصل بك الفريق للتأكيد.')}</p>
+                <RenewList cat={cat} current={s} onPick={setChoice} />
+              </div>}
+            </div>}
+            {!next && <a className="hp3-text-link pl-renew-other" href={`/prices${cat ? `#${cat.id}` : ''}`}>{t('Change to a different plan', 'غيّر إلى اشتراك آخر')}<ArrowUpRight size={15} /></a>}
           </div>
         );
       })()}
-      {past.length > 0 && <div className="pl-me-history"><h4>{t('Previous plans', 'اشتراكات سابقة')}</h4>{past.map((h) => <div key={h.id}><span>{planLabel(h)}</span><small>{h.status === 'cancelled' ? t('Cancelled', 'ملغى') : h.endDate ? `${fmtDate(h.startDate)} → ${fmtDate(h.endDate)}` : fmtDate(h.startDate)}</small></div>)}</div>}
+      {next?.status === 'pending' && waiting(next, true)}
+      {next?.status === 'active' && (
+        <div className="pl-me-card is-next">
+          <div className="pl-me-top"><span className="pl-status is-active"><BadgeCheck size={14} />{next.renewal ? t('Renewed', 'تم التجديد') : t('Starts later', 'يبدأ لاحقاً')}</span><span className="pl-ref" dir="ltr">{next.reference}</span></div>
+          <h3>{planLabel(next)}</h3>
+          <dl><div><dt>{t('Starts', 'يبدأ')}</dt><dd>{longDate(next.startDate)}</dd></div>{next.endDate && <div><dt>{t('Ends', 'ينتهي')}</dt><dd>{longDate(next.endDate)}</dd></div>}<div><dt>{t('Paid', 'المدفوع')}</dt><dd>{fmtJD(next.price, lang)}</dd></div></dl>
+        </div>
+      )}
+      {past.length > 0 && <div className="pl-me-history"><h4>{t('Previous plans', 'اشتراكات سابقة')}</h4>{past.map((h) => <div key={h.id}><span>{planLabel(h)}</span><small>{h.status === 'cancelled' ? t('Cancelled', 'ملغى') : h.endDate ? `${longDate(h.startDate)} → ${longDate(h.endDate)}` : longDate(h.startDate)}</small></div>)}</div>}
+      <ChooseDialog choice={choice} renewing onClose={() => setChoice(null)} />
     </section>
   );
 }

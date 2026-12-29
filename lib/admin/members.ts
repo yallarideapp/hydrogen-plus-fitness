@@ -5,6 +5,7 @@
 // club's system is linked, this file is the one place to change: load/save talk to the server instead, and visits
 // arrive from the gate on their own. The website never receives face images or face data, only who came in and when.
 
+import { addDays, addMonths, nextDay } from '@/lib/plan-dates';
 import { useSyncExternalStore } from 'react';
 
 export type Section = 'men' | 'women' | 'kids';
@@ -27,7 +28,8 @@ export type Member = {
   notes: string;
   visits: Visit[];
   source: 'manual' | 'import' | 'site' | 'demo';
-  siteRef?: string; // reference of the website subscription it came from
+  siteRef?: string; // reference of the latest website subscription added to this member
+  pastRefs?: string[]; // references of the earlier ones
   updatedAt: number;
 };
 type Store = { members: Member[] };
@@ -72,7 +74,7 @@ function clean(m: unknown): Member | null {
     status: (['active', 'pending', 'frozen', 'cancelled'] as const).includes(x.status as MemberStatus) ? (x.status as MemberStatus) : 'active',
     frozenAt: isDate(str(x.frozenAt)) ? str(x.frozenAt) : undefined, paid: str(x.paid, 20), notes: str(x.notes, 1000), visits,
     source: (['manual', 'import', 'site', 'demo'] as const).includes(x.source as Member['source']) ? (x.source as Member['source']) : 'manual',
-    siteRef: str(x.siteRef, 40) || undefined, updatedAt: Number(x.updatedAt) || Date.now(),
+    siteRef: str(x.siteRef, 40) || undefined, pastRefs: Array.isArray(x.pastRefs) ? x.pastRefs.map((r) => str(r, 40)).filter(Boolean).slice(-60) : undefined, updatedAt: Number(x.updatedAt) || Date.now(),
   };
 }
 
@@ -95,8 +97,7 @@ export function ammanNow() {
   return { date: `${g('year')}-${g('month')}-${g('day')}`, time: `${g('hour')}:${g('minute')}` };
 }
 export const days = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 864e5);
-// Same rule as the website's subscriptions: a plan of n months starting on the 5th ends on the 4th.
-export const addMonths = (date: string, n: number) => { const d = new Date(`${date}T12:00:00Z`); const day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(day, last)); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+export { addMonths, nextDay };
 
 // Where a member stands today (the status the admin set, then the dates).
 export type Standing = 'active' | 'ending' | 'expired' | 'pending' | 'frozen' | 'cancelled';
@@ -255,23 +256,31 @@ export function addDemo(today: string) {
 
 // ---- subscriptions made on the website (preview: stored in this browser by lib/preview-api.ts) ----
 type Rec = Record<string, unknown>;
-export type SiteSub = { id: string; reference: string; planId: string; planName: string; startDate: string; endDate: string | null; months: number | null; days: number | null; status: string; payment: string; price: number; name: string; phone: string; example: boolean };
+export type SiteSub = { id: string; reference: string; planId: string; planName: string; startDate: string; endDate: string | null; months: number | null; days: number | null; status: string; payment: string; price: number; name: string; phone: string; example: boolean; renewal: boolean };
 const previewData = () => { try { return JSON.parse(localStorage.getItem('hp-preview-data') ?? 'null') as { subscriptions?: Rec[]; requests?: Rec[] } | null; } catch { return null; } };
 export function siteSubscriptions(known: Member[]): SiteSub[] {
   const d = previewData();
   if (!d?.subscriptions) return [];
-  const added = new Set(known.map((m) => m.siteRef).filter(Boolean));
+  const added = new Set(known.flatMap((m) => [m.siteRef, ...(m.pastRefs ?? [])]).filter(Boolean));
   return d.subscriptions.filter((s) => (s.status === 'pending' || s.status === 'active') && !added.has(str(s.reference, 40))).map((s) => {
     const req = d.requests?.find((r) => r.subscriptionId === s.id || r.reference === s.reference);
-    return { id: str(s.id, 60), reference: str(s.reference, 40), planId: str(s.planId, 60), planName: str(s.planName), startDate: str(s.startDate), endDate: (s.endDate as string) || null, months: Number(s.months) || null, days: Number(s.days) || null, status: str(s.status), payment: str(s.payment), price: Number(s.price) || 0, name: str(req?.name, 120), phone: str(req?.phone, 30), example: !!s.example };
+    return { id: str(s.id, 60), reference: str(s.reference, 40), planId: str(s.planId, 60), planName: str(s.planName), startDate: str(s.startDate), endDate: (s.endDate as string) || null, months: Number(s.months) || null, days: Number(s.days) || null, status: str(s.status), payment: str(s.payment), price: Number(s.price) || 0, name: str(req?.name, 120), phone: str(req?.phone, 30), example: !!s.example, renewal: !!s.renewal };
   }).reverse();
 }
-const plusDays = (date: string, n: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-export const nextDay = (date: string) => plusDays(date, 1);
-export function acceptSiteSubscription(s: SiteSub, section: Section) {
+/** The member a website renewal belongs to: the same phone number, and the same section when the number is shared. */
+export function renewalOf(s: SiteSub, members: Member[]): Member | undefined {
+  const phone = cleanPhone(s.phone).replace(/\D/g, '').slice(-9);
+  if (!s.renewal || phone.length < 7) return undefined;
+  const same = members.filter((m) => m.source !== 'demo' && cleanPhone(m.phone).replace(/\D/g, '').slice(-9) === phone);
+  return same.find((m) => m.name.trim() === s.name.trim()) ?? same.find((m) => m.plan.split(' · ')[0] === s.planName.split(' · ')[0]) ?? (same.length === 1 ? same[0] : undefined);
+}
+/** Confirms a website subscription. A renewal moves on the end date of the member it belongs to; anything else adds a member. */
+export function acceptSiteSubscription(s: SiteSub, section: Section): { end: string; renewed: boolean } {
   const today = ammanNow().date;
-  const start = s.status === 'active' ? s.startDate || today : s.startDate > today ? s.startDate : today;
-  const end = s.status === 'active' ? s.endDate ?? '' : s.months ? addMonths(start, s.months) : s.days ? plusDays(start, s.days - 1) : '';
+  const m = renewalOf(s, read().members);
+  const running = !!m?.end && m.end >= today;
+  const start = m && running && s.status === 'pending' ? nextDay(m.end) : s.status === 'active' ? s.startDate || today : s.startDate > today ? s.startDate : today;
+  const end = s.status === 'active' ? s.endDate ?? '' : s.months ? addMonths(start, s.months) : s.days ? addDays(start, s.days - 1) : '';
   const d = previewData();
   const sub = d?.subscriptions?.find((x) => x.id === s.id);
   if (d && sub && sub.status === 'pending') {
@@ -279,7 +288,12 @@ export function acceptSiteSubscription(s: SiteSub, section: Section) {
     const req = d.requests?.find((r) => r.subscriptionId === s.id); if (req) req.status = 'confirmed';
     try { localStorage.setItem('hp-preview-data', JSON.stringify(d)); } catch { /* the member is still added below */ }
   }
+  if (m) {
+    saveMember({ ...m, plan: s.planName, planId: s.planId || undefined, start: running ? m.start || start : start, end, status: m.status === 'frozen' ? 'frozen' : 'active', paid: s.price ? String(s.price) : m.paid, siteRef: s.reference, pastRefs: [...(m.pastRefs ?? []), ...(m.siteRef ? [m.siteRef] : [])] });
+    return { end, renewed: true };
+  }
   saveMember({ ...blankMember(start), name: s.name || s.reference, phone: cleanPhone(s.phone), section, plan: s.planName, planId: s.planId || undefined, start, end, status: 'active', paid: s.price ? String(s.price) : '', notes: s.payment === 'cliq' ? 'CliQ' : '', source: 'site', siteRef: s.reference });
+  return { end, renewed: false };
 }
 
 // A chosen file → rows. Excel's plain "CSV" on an Arabic Windows is saved in Windows-1256, not UTF-8.
