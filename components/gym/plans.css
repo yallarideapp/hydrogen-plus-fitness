@@ -285,7 +285,7 @@
 /* a running offer: usual price struck through beside the offer price, and a line over the cards with its last day */
 .pl-price s{align-self:flex-end;margin-inline-start:8px;padding-bottom:6px;color:var(--hp3-muted);font-size:16px;font-weight:600;text-decoration-thickness:1.5px;white-space:nowrap}
 .pl-dialog-price s{color:#5b6157;font-size:16px}
-.pl-offer-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:18px 0 0;padding:12px 14px;border:1px solid #d92b2b;background:#d92b2b1f;font-size:14.5px;line-height:1.6;color:#f4f4ef}
+.pl-offer-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:18px 0 0!important;padding:12px 14px;border:1px solid #d92b2b;background:#d92b2b1f;font-size:14.5px;line-height:1.6;color:#f4f4ef}
 .pl-offer-line svg{flex-shrink:0;color:#f25555}
 .pl-offer-line span{flex:1 1 220px}
 .pl-offer-line a{display:inline-flex;align-items:center;gap:4px;color:inherit;font-weight:700;text-underline-offset:4px}

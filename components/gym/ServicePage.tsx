@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { rs } from '@/lib/responsive';
 import { ammanToday } from '@/lib/schedule';
-import { fmtDate } from '@/lib/fmt-date';
+import { AR_PHOTOS, AR_POSTS, AR_VIDEOS, arCount, fmtDate } from '@/lib/fmt-date';
 import {
   ArrowUpRight, Baby, CalendarDays, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Dumbbell, ExternalLink, Flower2,
   Images, MessageCircle, Moon, Phone, Play, Salad, Sparkles, Swords, Tag, UserRound, Users, Waves, X,
@@ -167,7 +167,7 @@ export default function ServicePage({ service: published, posts, related, childr
             <a className="sp-btn" href={`tel:${phone.tel}`} title={L(phone.label)}><Phone size={15} /><span dir="ltr">{phone.display}</span></a>
             <a className="sp-btn sp-btn-ghost" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} />WhatsApp</a>
           </div>
-          {posts.length > 0 && <p className="sp-stats"><b>{posts.length}</b> {t('posts', 'منشوراً')} · <b>{gallery.length}</b> {t('photos', 'صورة')} · <b>{videos.length}</b> {t('videos', 'فيديو')} <span>{t('from the club’s Instagram', 'من إنستغرام النادي')}</span></p>}
+          {posts.length > 0 && <p className="sp-stats"><b>{posts.length}</b> {t('posts', arCount(posts.length, AR_POSTS))} · <b>{gallery.length}</b> {t('photos', arCount(gallery.length, AR_PHOTOS))} · <b>{videos.length}</b> {t('videos', arCount(videos.length, AR_VIDEOS))} <span>{t('from the club’s Instagram', 'من إنستغرام النادي')}</span></p>}
         </div>
         <figure className="sp-hero-img"><img src={service.hero.src} {...rs(service.hero.src, '(max-width: 820px) 100vw, 55vw')} width={service.hero.width} height={service.hero.height} alt={L(service.hero.alt)} fetchPriority="high" /></figure>
       </section>
@@ -318,7 +318,7 @@ export function ServiceTile({ card: published, large = false }: { card: ServiceC
         <span className="sp-kicker"><Icon size={13} />{L(card.kicker)}</span>
         <b>{L(card.name)}</b>
         {large && <span className="sp-tile-intro">{L(card.intro)}</span>}
-        <span className="sp-tile-meta">{card.posts > 0 && <>{card.posts} {t('posts', 'منشوراً')}{card.videos > 0 && <> · {card.videos} {t('videos', 'فيديو')}</>}</>}<ArrowUpRight size={16} /></span>
+        <span className="sp-tile-meta">{card.posts > 0 && <>{card.posts} {t('posts', arCount(card.posts, AR_POSTS))}{card.videos > 0 && <> · {card.videos} {t('videos', arCount(card.videos, AR_VIDEOS))}</>}</>}<ArrowUpRight size={16} /></span>
       </span>
     </a>
   );

@@ -24,3 +24,12 @@ export function fmtDate(input: string | null | undefined, lang: 'en' | 'ar', opt
   if (lang === 'ar') return `${day ? d + ' ' : ''}${AR[mo]} ${y}`;
   return `${day ? d + ' ' : ''}${(long ? EN_LONG : EN_SHORT)[mo]} ${y}`;
 }
+
+/** The Arabic noun that goes with a count: 1 منشور · 2 منشوران · 3–10 منشورات · 11–99 منشوراً · 100 منشور. */
+export function arCount(n: number, [one, two, few, many]: [string, string, string, string]) {
+  const r = n % 100;
+  return n === 2 ? two : r >= 3 && r <= 10 ? few : r >= 11 ? many : one;
+}
+export const AR_POSTS: [string, string, string, string] = ['منشور', 'منشوران', 'منشورات', 'منشوراً'];
+export const AR_PHOTOS: [string, string, string, string] = ['صورة', 'صورتان', 'صور', 'صورة'];
+export const AR_VIDEOS: [string, string, string, string] = ['فيديو', 'فيديو', 'فيديوهات', 'فيديو'];
