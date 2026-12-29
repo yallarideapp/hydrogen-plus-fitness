@@ -2923,7 +2923,7 @@ html.hx-light.hp-ar-pending body {
         color: #e3a21a
     }
     :scope:is(html.hx-light) .pl-me-hint.is-warn {
-        color: #fbbf24
+        color: #9c7002
     }
     :scope:is(html.hx-light) .pl-me-history h4 {
         color: var(--hp3-muted)
@@ -3148,11 +3148,6 @@ html.hx-light.hp-ar-pending body {
     :scope:is(html.hx-light) .pl-renew-list svg {
         color: var(--hp3-red)
     }
-}
-html.hx-light.hx-light .pl-me .pl-me-hint.is-warn,html.hx-light.hx-light .pl-me .pl-me-hint.is-warn svg {
-    color: #ffc075
-}
-@scope (html.hx-light) to (.skip-link,.header,.round-arrow,.classes-section,.memberships-section,.membership-rule,.gym-dialog,.plan-progress,.navigation,.wb-play,.cx-finder,.cx-timetable-note,.cx-day-tabs,.cx-filter-panel,.cx-search,.cx-class-card,.cx-class-image,.cx-category,.cx-category-cardio,.cx-category-strength,.cx-category-balance,.cx-empty,.cx-dialog,.cx-detail-source,.cx-already-planned,.cx-error,.cx-notice,.cb-spaces,.cb-tabs,.cb-first-visit,.hp3-hero-tour,.hp3-quick-actions,.hp3-home-classes,.hp3-home-class,.hp3-class-bubble,.hp3-class-bubble.balance,.hp3-visit-form,.hp3-visit-disclaimer,.hp3-advisor-panel,.hp3-archive-paper,.fc-coach,.fc-job,.hp-help-service,.hp-help-checklist,.hp-help-check-box,.pl-dialog-card,.pl-dialog-x,.pl-cliq,.pl-cliq-alias,.fd-main,.fd-extra,.pl-kind,.pl-renew-note,.sp-paper,.sp-tl-card,.sp-tl-img,.sp-tag,.sp-play.is-external,.sp-lightbox-close,.hp3-skip,.hp3-white,.hp-social-search,.hp-social-card,.hp-social-source-instagram,.hp-social-source-facebook,.hp-social-media,.hp-social-empty,.hp-community,.hp-social-source-only,.staff-page,.staff-inbox,.staff-search,.staff-status,.staff-status-contacted,.staff-status-confirmed,.staff-status-cancelled,.staff-feedback,.staff-error,.staff-access,.staff-access-icon,.staff-empty,.adm,.adm-btn,.adm-icon,.adm-section,.adm-tip,.adm-chip,.adm-row-card,.adm-notice,.adm-day,.adm-photo,.adm-photo-img,.adm-nav,.mb-link,.mb-link-state,.mb-way-icon,.mb-privacy,.mb-item.is-open,.mb-avatar,.mb-avatar.is-women,.mb-avatar.is-kids,.mb-status.is-ending,.mb-status.is-expired,.mb-status.is-pending,.mb-status.is-frozen,.mb-status.is-cancelled,.adm-link.is-armed,.mb-visits,.mb-col,.mb-col.is-used,.legal-page,.hx-events-archive,.hx-life) {
     :scope:is(html.hx-light) .sp {
         --red: #e73434;
         --bg: #eceeed;

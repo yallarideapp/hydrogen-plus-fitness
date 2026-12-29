@@ -142,7 +142,7 @@
 .pl-me-card dd{margin:3px 0 0;font-size:15px;font-weight:700}
 .pl-me-hint{display:flex;align-items:center;gap:8px;margin:16px 0 0!important;font-size:14px;color:#cfd4c8}
 .pl-me-hint svg{color:#e3a21a;flex-shrink:0}
-.pl-me-hint.is-warn{color:#fbbf24}
+.pl-me-hint.is-warn{color:#fdc945}
 .pl-me-history{margin-top:22px}
 .pl-me-history h4{font-size:14px;color:var(--hp3-muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:1px}
 .pl-me-history div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--hp3-line);font-size:14px}
@@ -324,4 +324,3 @@
 .pl-renew-list sup{color:var(--hp3-red)}
 .pl-renew-list svg{color:var(--hp3-red)}
 .pl-renew-other{display:inline-flex;margin-top:16px}
-html.hx-light .pl-me .pl-me-hint.is-warn,html.hx-light .pl-me .pl-me-hint.is-warn svg{color:#8a4b00}
